@@ -1,0 +1,5 @@
+Iroha instruction database
+Copyright (c) 2026 pushfq, anakatt, and contributors
+Database tables adapted for C by the Iroha generator.
+SPDX-License-Identifier: CC-BY-4.0
+https://creativecommons.org/licenses/by/4.0/
