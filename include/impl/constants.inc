@@ -1,0 +1,36 @@
+// Iroha instruction database
+// The generator compiled me from the Iroha Instruction Database!
+// Please don't edit me directly!  >//w//<
+// Copyright (c) 2026 pushfq, anakatt, and contributors
+// Database tables adapted for C by the Iroha generator.
+// SPDX-License-Identifier: CC-BY-4.0
+// https://creativecommons.org/licenses/by/4.0/
+
+
+enum {
+    IROHA_X86_POLICY_OPCODE_0F_ROLE_MASK      = 3,
+    IROHA_X86_POLICY_OPCODE_0F_ROLE_ESCAPE    = 0,
+    IROHA_X86_POLICY_OPCODE_0F_ROLE_POP_CS    = 1,
+    IROHA_X86_POLICY_OPCODE_0F_ROLE_INVALID   = 2,
+    IROHA_X86_POLICY_OPCODE_0F_ROLE_NEC       = 3,
+    IROHA_X86_POLICY_I86_ALIASES_MASK         = 4,
+    IROHA_X86_POLICY_MODRM_REG_PARTIAL_MASK   = 8,
+    IROHA_X86_POLICY_VECTOR_ESCAPE_PROBE_MASK = 16,
+    IROHA_X86_POLICY_CYRIX_EMMI_MAP_MASK      = 96,
+    IROHA_X86_POLICY_CYRIX_EMMI_MAP_DISABLED  = 32,
+    IROHA_X86_POLICY_CYRIX_EMMI_MAP_ENABLED   = 64,
+    IROHA_X86_POLICY_PENTIUM_REP_LOOP_MASK    = 128,
+    IROHA_X86_POLICY_UD0_MASK                 = 256,
+    IROHA_X86_POLICY_UD0_SHORT                = 256,
+    IROHA_X86_POLICY_UD0_LONG                 = 0,
+    IROHA_X86_POLICY_NEAR_BRANCH_66_MASK      = 512,
+    IROHA_X86_POLICY_NEAR_BRANCH_66_INTEL     = 0,
+    IROHA_X86_POLICY_NEAR_BRANCH_66_AMD       = 512,
+    IROHA_X86_POLICY_FIRST_REP_PREFIX_MASK    = 1024,
+    IROHA_X86_POLICY_FIRST_REP_PREFIX_FIRST   = 1024,
+    IROHA_X86_POLICY_FIRST_REP_PREFIX_LAST    = 0,
+    IROHA_X86_POLICY_SEV_ES_CONTEXT_MASK      = 2048,
+    IROHA_X86_POLICY_SEV_ES_CONTEXT_OUTSIDE   = 0,
+    IROHA_X86_POLICY_SEV_ES_CONTEXT_GUEST     = 2048,
+    IROHA_X86_POLICY_PREFIXES_66_F0_ONLY_MASK = 4096,
+};
