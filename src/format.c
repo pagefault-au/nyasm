@@ -343,11 +343,9 @@ static void iroha_fmt_address(Iroha_Format_State *f, uint64_t address) {
 
 static uint64_t iroha_fmt_origin(const Iroha_Format_State *f) {
     const Iroha_Instruction *inst = &f->step->instruction;
-#ifdef IROHA_WORD_STREAM
     if (!f->dialect->literal) {
         return iroha_word_pc(f->ctx, inst);
     }
-#endif
     return f->ctx->image_base + inst->ea + inst->size;
 }
 
@@ -923,12 +921,9 @@ static void iroha_fmt_memory(Iroha_Format_State *f, int agen) {
     f->absolute = !f->base && !f->index;
     if (f->ctx->has_address && !f->index &&
         (iroha_fmt_pc(f->base) || (view->flags & IROHA_OPERAND_RELATIVE))) {
-#ifdef IROHA_BYTE_ARCH
         if (f->ctx->arch == IROHA_BYTE_ARCH) {
             f->value = iroha_byte_target(iroha_fmt_origin(f), view);
-        } else
-#endif
-        {
+        } else {
             f->value += iroha_fmt_origin(f);
         }
         f->base     = 0;
@@ -1077,7 +1072,6 @@ static void iroha_fmt_immediate(Iroha_Format_State *f) {
 }
 
 static void iroha_fmt_register_group(Iroha_Format_State *f, unsigned reg) {
-#ifdef IROHA_WORD_STREAM
     if (f->arm && f->dialect->standard) {
         const Iroha_Instruction *inst = &f->step->instruction;
         unsigned row = iroha_word_operand((unsigned)IrohaBaseForm(inst), IrohaEncodingIndex(inst),
@@ -1106,7 +1100,6 @@ static void iroha_fmt_register_group(Iroha_Format_State *f, unsigned reg) {
             return;
         }
     }
-#endif
     const Iroha_Format_Item *item = f->items + f->position;
     int                      list = item->role == IROHA_FMT_TRANSFER && item->element;
     if (list) {
@@ -1127,13 +1120,11 @@ static void iroha_fmt_body(Iroha_Format_State *f) {
         if (!reg) {
             reg = iroha_binding_reg(item->binding);
         }
-#ifdef IROHA_BYTE_ARCH
         if (f->dialect->key == IROHA_DIALECT_X86_INTEL && f->position == 1 &&
             iroha_role_bank[f->items[0].type] == IROHA_BANK_X86_SEG &&
             iroha_role_bank[item->type] == IROHA_BANK_X86_GPR) {
             reg = IrohaRegisterAlias(reg, iroha_fmt_width(f, f->items), 0);
         }
-#endif
         if (iroha_fmt_vector_mask(iroha_role_class[item->type]) &&
             iroha_fmt_program_at(f, IROHA_FMT_MASK)) {
             Iroha_Format_Field vm = iroha_fmt_read(f->step, IROHA_FMT_ID_VM);
@@ -1296,7 +1287,6 @@ static unsigned iroha_fmt_rules(Iroha_Format_State *f, unsigned run, uint64_t im
     }
     return spelling;
 }
-#ifdef IROHA_BYTE_ARCH
 
 static int iroha_fmt_att_size(const Iroha_Format_State *f, unsigned *spelling) {
     const Iroha_Format_Item *dst = f->items;
@@ -1329,15 +1319,12 @@ static int iroha_fmt_att_size(const Iroha_Format_State *f, unsigned *spelling) {
     return !*spelling && (store || src->kind == IROHA_FMT_KIND_MEM) &&
            (category == IROHA_ATOM_SYSTEM || category == IROHA_ATOM_STORE);
 }
-#endif
 
 static void iroha_fmt_mnemonic(Iroha_Format_State *f, unsigned form, unsigned spelling) {
     unsigned program = 0;
-#ifdef IROHA_BYTE_ARCH
     if (f->dialect->key == IROHA_DIALECT_X86_ATT && iroha_fmt_att_size(f, &spelling)) {
         program = iroha_fmt_term(iroha_fmt_program_at(f, IROHA_FMT_SIZE), f->size);
     }
-#endif
     if (spelling) {
         f->length = IrohaDetailName((Iroha_Detail)spelling, f->mnemonic, sizeof(f->mnemonic));
         unsigned suffix = iroha_fmt_variant(spelling);

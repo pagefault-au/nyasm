@@ -295,6 +295,7 @@ Iroha_Decoded IrohaRoutine(uint32_t id, Iroha_Node *nodes, uint32_t capacity) {
 
 typedef __m256i Iroha_Vector;
 
+#define IROHA_X86(name)         _mm256_##name
 #define IROHA_SIMD_LOAD(p)      _mm256_loadu_si256((const void *)(p))
 #define IROHA_SIMD_STORE(p, v)  _mm256_storeu_si256((void *)(p), (v))
 #define IROHA_SIMD_AND          _mm256_and_si256
@@ -304,6 +305,7 @@ typedef __m256i Iroha_Vector;
 
 typedef __m128i Iroha_Vector;
 
+#define IROHA_X86(name)         _mm_##name
 #define IROHA_SIMD_LOAD(p)      _mm_loadu_si128((const void *)(p))
 #define IROHA_SIMD_STORE(p, v)  _mm_storeu_si128((void *)(p), (v))
 #define IROHA_SIMD_AND          _mm_and_si128

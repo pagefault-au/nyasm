@@ -6,6 +6,18 @@
 // SPDX-License-Identifier: CC-BY-4.0
 // https://creativecommons.org/licenses/by/4.0/
 
+static inline unsigned iroha_byte_feature(const Iroha_Context *ctx, unsigned id, unsigned initial) {
+    if (IROHA_TEST(ctx->known.words, id)) {
+        return IROHA_TEST(ctx->present.words, id);
+    }
+    return initial;
+}
+
+static inline int iroha_byte_gate(const Iroha_Context *ctx, unsigned gate) {
+    unsigned present = iroha_byte_feature(ctx, gate >> 2, (gate >> 1) & 1u);
+    return present == (gate & 1u);
+}
+
 enum {
     IROHA_BYTE_PAYLOAD_NONE = 0,
     IROHA_BYTE_PAYLOAD_APX  = 1,
@@ -188,6 +200,7 @@ typedef struct Iroha_Byte_Cursor {
     unsigned           end;
     unsigned           limit;
     unsigned           pos;
+    unsigned           units;
 } Iroha_Byte_Cursor;
 
 static inline Iroha_Error iroha_byte_short(const Iroha_Byte_Cursor *cursor) {
@@ -207,37 +220,18 @@ static inline Iroha_Error iroha_byte_short_field(const Iroha_Byte_Cursor *cursor
 static inline void iroha_byte_take(Iroha_Byte_Cursor *cursor, unsigned kind, unsigned bytes) {
     Iroha_Decode_Info *info = cursor->info;
     if (info) {
+        // Remembers where the displacement and immediate segments start (index + 1).
+        if (kind >= IROHA_SEGMENT_DISPLACEMENT && !cursor->units) {
+            cursor->units = info->segment_count + 1u;
+        }
         info->segments[info->segment_count++] = (Iroha_Segment){kind, cursor->pos, bytes};
     }
     cursor->pos += bytes;
 }
 
-unsigned iroha_byte_base(const Iroha_Byte_State *state) {
-    unsigned slot = iroha_byte_base_0[state->rm + state->mod * 8u + (state->address_size >> 5) * 32u + (state->bitness >> 5) * 96u];
-    slot = iroha_byte_base_1[state->sib_base + slot * 8u];
-    slot = iroha_byte_base_2[state->ext_b + state->b4 * 2u + slot * 4u];
-    return slot;
-}
-
-unsigned iroha_byte_index(const Iroha_Byte_State *state) {
-    unsigned slot = iroha_byte_index_0[state->rm + (state->address_size >> 5) * 8u + (state->bitness >> 5) * 24u + state->vsib * 72u];
-    slot = iroha_byte_index_1[state->x + state->x4 * 2u + state->v4 * 4u + slot * 8u];
-    slot = iroha_byte_index_2[state->sib_index + slot * 8u];
-    return slot;
-}
-
 static unsigned iroha_byte_scale(const Iroha_Byte_State *state) {
     unsigned slot = iroha_byte_scale_0[state->rm + (state->address_size >> 5) * 8u];
     slot = iroha_byte_scale_1[((state->sib >> 6) & 3u) + slot * 4u];
-    return slot;
-}
-
-unsigned iroha_byte_memory_default_segment(const Iroha_Byte_State *state, unsigned base) {
-    unsigned slot = iroha_byte_memory_default_segment_0[state->rm + state->mod * 8u + (state->address_size >> 5) * 32u];
-    if (base >= 33u) {
-        base = 32u;
-    }
-    slot = iroha_byte_memory_default_segment_1[base + slot * 33u];
     return slot;
 }
 
@@ -258,7 +252,7 @@ static unsigned iroha_byte_implicit_segment(const Iroha_Byte_State *state, const
     return slot;
 }
 
-static unsigned iroha_byte_layout_vector(const Iroha_Byte_State *state) {
+unsigned iroha_byte_layout_vector(const Iroha_Byte_State *state) {
     if ((state->vector != 0u)) {
         return state->vector;
     }
@@ -289,21 +283,6 @@ static unsigned iroha_byte_layout_broadcast(const Iroha_Byte_State *state) {
         return 1u;
     }
     return 0u;
-}
-
-unsigned iroha_byte_disp8_scale(const Iroha_Byte_State *state) {
-    unsigned slot = iroha_byte_disp8_scale_0[state->tuple + state->evex_b * 21u];
-    unsigned element = state->element;
-    if (element & 7u) {
-        element = 0;
-    }
-    slot = iroha_byte_disp8_scale_1[(element >> 3) + slot * 16u];
-    unsigned layout_vector = iroha_byte_layout_vector(state);
-    if (layout_vector & 127u) {
-        layout_vector = 0;
-    }
-    slot = iroha_byte_disp8_scale_2[(layout_vector >> 7) + slot * 8u];
-    return slot;
 }
 
 static unsigned iroha_byte_zeroing(const Iroha_Byte_State *state) {
@@ -379,7 +358,27 @@ static void iroha_byte_broadcast(const Iroha_Byte_State *state, Iroha_Operand_Vi
     }
 }
 
-static void iroha_byte_encoded(Iroha_Operand_View *view, const Iroha_Byte_Unit *unit);
+IROHA_NOINLINE
+static Iroha_Error iroha_byte_bind_register(uint32_t *reg, unsigned file, unsigned number,
+                                            Iroha_Error failure) {
+    *reg = iroha_byte_register(file, number);
+    if (!*reg) {
+        return failure;
+    }
+    return IROHA_ERROR_NONE;
+}
+
+static inline Iroha_Error iroha_byte_bind_value(Iroha_Operand_View *view, uint64_t value,
+                                                unsigned factor) {
+    view->value = value;
+    if (!factor) {
+        return IROHA_ERROR_RESERVED;
+    }
+    if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
+        view->value = iroha_byte_signed(value, view->encoded_bits) * factor;
+    }
+    return IROHA_ERROR_NONE;
+}
 
 static Iroha_Error iroha_byte_bind(const Iroha_Byte_State *state, const Iroha_Byte_Units *units,
                                    const Iroha_Byte_Operand *operand, const Iroha_Byte_Layout *layout,
@@ -399,7 +398,7 @@ static Iroha_Error iroha_byte_bind(const Iroha_Byte_State *state, const Iroha_By
                 view->scale = 1;
             }
         }
-        view->segment_reg = iroha_byte_memory_segment(state, iroha_reg_number(view->base), operand->kind);
+        view->segment_reg = iroha_byte_memory_segment(state, iroha_reg_value(view->base), operand->kind);
         if (!*bits && !operand->width_source) {
             *bits = iroha_byte_layout_length(state);
         }
@@ -412,21 +411,11 @@ static Iroha_Error iroha_byte_bind(const Iroha_Byte_State *state, const Iroha_By
         if ((state->mod == 1u && iroha_in_set((state->space - IROHA_SPACE_X86_LEGACY), UINT64_C(0x22)))) {
             iroha_byte_encoded(view, &units->disp);
             view->flags |= IROHA_OPERAND_SIGNED;
-            view->value = units->disp.value;
-            unsigned factor = iroha_byte_disp8_scale(state);
-            if (!factor) {
-                return IROHA_ERROR_RESERVED;
-            }
-            view->value = iroha_byte_signed(view->value, view->encoded_bits) * factor;
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_value(view, units->disp.value, iroha_byte_disp8_scale(state));
         }
         iroha_byte_encoded(view, &units->disp);
         view->flags |= IROHA_OPERAND_SIGNED;
-        view->value = units->disp.value;
-        if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-            view->value = iroha_byte_signed(view->value, view->encoded_bits);
-        }
-        return IROHA_ERROR_NONE;
+        return iroha_byte_bind_value(view, units->disp.value, 1);
         case 3:
         view->base = iroha_byte_base(state);
         view->index = iroha_byte_index(state);
@@ -436,105 +425,60 @@ static Iroha_Error iroha_byte_bind(const Iroha_Byte_State *state, const Iroha_By
                 view->scale = 1;
             }
         }
-        view->segment_reg = iroha_byte_memory_default_segment(state, iroha_reg_number(view->base));
+        view->segment_reg = iroha_byte_memory_default_segment(state, iroha_reg_value(view->base));
         if (!units->disp.segment) {
             return IROHA_ERROR_NONE;
         }
         if ((state->mod == 1u && iroha_in_set((state->space - IROHA_SPACE_X86_LEGACY), UINT64_C(0x22)))) {
             iroha_byte_encoded(view, &units->disp);
             view->flags |= IROHA_OPERAND_SIGNED;
-            view->value = units->disp.value;
-            unsigned factor = iroha_byte_disp8_scale(state);
-            if (!factor) {
-                return IROHA_ERROR_RESERVED;
-            }
-            view->value = iroha_byte_signed(view->value, view->encoded_bits) * factor;
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_value(view, units->disp.value, iroha_byte_disp8_scale(state));
         }
         iroha_byte_encoded(view, &units->disp);
         view->flags |= IROHA_OPERAND_SIGNED;
-        view->value = units->disp.value;
-        if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-            view->value = iroha_byte_signed(view->value, view->encoded_bits);
-        }
-        return IROHA_ERROR_NONE;
+        return iroha_byte_bind_value(view, units->disp.value, 1);
         case 9:
-        view->segment_reg = iroha_byte_memory_segment(state, iroha_reg_number(view->base), operand->kind);
+        view->segment_reg = iroha_byte_memory_segment(state, iroha_reg_value(view->base), operand->kind);
         if (!units->disp.segment) {
             return IROHA_ERROR_NONE;
         }
         iroha_byte_encoded(view, &units->disp);
-        view->value = units->disp.value;
-        if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-            view->value = iroha_byte_signed(view->value, view->encoded_bits);
-        }
-        return IROHA_ERROR_NONE;
+        return iroha_byte_bind_value(view, units->disp.value, 1);
         default:
             return IROHA_ERROR_OPERAND;
         }
     }
     switch (operand->source) {
-    case 1:
+    case 1: {
         if (local->bank == 14u) {
-            *reg = iroha_byte_register(1, iroha_byte_maps[0 + (state->bitness >> 5)]);
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, 1, iroha_byte_maps[0 + (state->bitness >> 5)], IROHA_ERROR_REGISTER);
         }
         if (local->bank == 18u) {
-            *reg = iroha_byte_register(1, iroha_byte_maps[3 + (state->bitness >> 5)]);
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, 1, iroha_byte_maps[3 + (state->bitness >> 5)], IROHA_ERROR_REGISTER);
         }
         if (local->bank == 17u) {
-            *reg = iroha_byte_register(1, iroha_byte_maps[0 + (state->operand_size >> 5)]);
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, 1, iroha_byte_maps[0 + (state->operand_size >> 5)], IROHA_ERROR_REGISTER);
         }
         if (local->kind == 1u) {
-            view->value = 1u;
-            if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-                view->value = iroha_byte_signed(view->value, view->encoded_bits);
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_value(view, 1u, 1);
         }
         if (local->kind == 5u) {
             iroha_byte_encoded(view, &units->immediate[0]);
             view->flags |= IROHA_OPERAND_SIGNED;
-            view->value = units->immediate[0].value;
-            if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-                view->value = iroha_byte_signed(view->value, view->encoded_bits);
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_value(view, units->immediate[0].value, 1);
         }
         if (iroha_in_set(local->kind, UINT64_C(0x90))) {
             iroha_byte_encoded(view, &units->immediate[0]);
-            view->value = units->immediate[0].value;
-            if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-                view->value = iroha_byte_signed(view->value, view->encoded_bits);
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_value(view, units->immediate[0].value, 1);
         }
         if (local->kind == 0u) {
-            *reg = iroha_byte_register(layout->file, local->register_number);
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, local->register_number, IROHA_ERROR_REGISTER);
         }
         return IROHA_ERROR_OPERAND;
-    case 2:
+    }
+    case 2: {
         if ((((local->bank == 9u && state->b4 == 0u) && state->ext_b == 0u) && (state->rm <= 3u))) {
-            *reg = iroha_byte_register(layout->file, state->rm);
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, state->rm, IROHA_ERROR_REGISTER);
         }
         if (local->bank == 9u) {
             return IROHA_ERROR_NONE;
@@ -543,249 +487,120 @@ static Iroha_Error iroha_byte_bind(const Iroha_Byte_State *state, const Iroha_By
             return IROHA_ERROR_REGISTER;
         }
         if (((((local->bank == 2u && state->rex == 0u) && state->rex2 == 0u) && (state->space - IROHA_SPACE_X86_LEGACY) == 0u) && (state->rm >= 4u))) {
-            *reg = iroha_byte_register(20, state->rm);
-            if (!*reg) {
-                return IROHA_ERROR_OPERAND;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, 20, state->rm, IROHA_ERROR_OPERAND);
         }
         if (local->count == 4u) {
-            *reg = iroha_byte_register(layout->file, (state->rm & 3u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, (state->rm & 3u), IROHA_ERROR_REGISTER);
         }
         if ((iroha_in_set(state->bitness, UINT64_C(0x100010000)) || local->count == 8u)) {
-            *reg = iroha_byte_register(layout->file, state->rm);
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, state->rm, IROHA_ERROR_REGISTER);
         }
         if ((iroha_in_set((state->space - IROHA_SPACE_X86_LEGACY), UINT64_C(0x22)) && iroha_in_set(local->bank, UINT64_C(0x38)))) {
-            *reg = iroha_byte_register(layout->file, ((((state->x << 1) | state->ext_b) << 3) | state->rm));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, ((((state->x << 1) | state->ext_b) << 3) | state->rm), IROHA_ERROR_REGISTER);
         }
         if ((state->rex2 == 1u && iroha_in_set(local->bank, UINT64_C(0x38)))) {
-            *reg = iroha_byte_register(layout->file, ((state->ext_b << 3) | state->rm));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, ((state->ext_b << 3) | state->rm), IROHA_ERROR_REGISTER);
         }
-        *reg = iroha_byte_register(layout->file, ((((state->b4 << 1) | state->ext_b) << 3) | state->rm));
-        if (!*reg) {
-            return IROHA_ERROR_REGISTER;
-        }
-        return IROHA_ERROR_NONE;
-    case 4:
+        return iroha_byte_bind_register(reg, layout->file, ((((state->b4 << 1) | state->ext_b) << 3) | state->rm), IROHA_ERROR_REGISTER);
+    }
+    case 4: {
         iroha_byte_encoded(view, &units->immediate[units->first]);
-        view->value = units->immediate[units->first].value;
-        if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-            view->value = iroha_byte_signed(view->value, view->encoded_bits);
-        }
-        return IROHA_ERROR_NONE;
-    case 5:
+        return iroha_byte_bind_value(view, units->immediate[units->first].value, 1);
+    }
+    case 5: {
         if ((((local->bank == 9u && state->r4 == 0u) && state->r == 0u) && (state->reg <= 3u))) {
-            *reg = iroha_byte_register(layout->file, state->reg);
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, state->reg, IROHA_ERROR_REGISTER);
         }
         if (local->bank == 9u) {
             return IROHA_ERROR_NONE;
         }
         if (((((local->bank == 2u && state->rex == 0u) && state->rex2 == 0u) && (state->space - IROHA_SPACE_X86_LEGACY) == 0u) && (state->reg >= 4u))) {
-            *reg = iroha_byte_register(20, state->reg);
-            if (!*reg) {
-                return IROHA_ERROR_OPERAND;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, 20, state->reg, IROHA_ERROR_OPERAND);
         }
         if (local->group == 2u) {
-            *reg = iroha_byte_register(layout->file, (state->reg & ~1u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, (state->reg & ~1u), IROHA_ERROR_REGISTER);
         }
         if (local->count == 4u) {
-            *reg = iroha_byte_register(layout->file, (state->reg & 3u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, (state->reg & 3u), IROHA_ERROR_REGISTER);
         }
         if ((local->bank == 13u && state->nec_v55 == 1u)) {
-            *reg = iroha_byte_register(layout->file, state->reg);
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, state->reg, IROHA_ERROR_REGISTER);
         }
         if ((local->bank == 13u && state->modrm_reg_partial == 1u)) {
-            *reg = iroha_byte_register(layout->file, (state->reg & 3u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, (state->reg & 3u), IROHA_ERROR_REGISTER);
         }
         if (((local->bank == 11u && state->lock == 1u) && state->altmovcr8 == 1u)) {
-            *reg = iroha_byte_register(layout->file, ((1u << 3) | state->reg));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, ((1u << 3) | state->reg), IROHA_ERROR_REGISTER);
         }
         if ((iroha_in_set(state->bitness, UINT64_C(0x100010000)) || local->count == 8u)) {
-            *reg = iroha_byte_register(layout->file, state->reg);
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, state->reg, IROHA_ERROR_REGISTER);
         }
         if ((state->rex2 == 1u && iroha_in_set(local->bank, UINT64_C(0x38)))) {
-            *reg = iroha_byte_register(layout->file, ((state->r << 3) | state->reg));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, ((state->r << 3) | state->reg), IROHA_ERROR_REGISTER);
         }
-        *reg = iroha_byte_register(layout->file, ((((state->r4 << 1) | state->r) << 3) | state->reg));
-        if (!*reg) {
-            return IROHA_ERROR_REGISTER;
-        }
-        return IROHA_ERROR_NONE;
-    case 6:
+        return iroha_byte_bind_register(reg, layout->file, ((((state->r4 << 1) | state->r) << 3) | state->reg), IROHA_ERROR_REGISTER);
+    }
+    case 6: {
         if ((((local->special & 4u) && (state->vvvv & 15u) == 4u) && state->v4 == 0u)) {
             return IROHA_ERROR_REGISTER;
         }
         if (local->kind == 6u) {
-            view->value = (15u - (state->vvvv & 15u));
-            if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-                view->value = iroha_byte_signed(view->value, view->encoded_bits);
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_value(view, (15u - (state->vvvv & 15u)), 1);
         }
         if ((local->group == 4u && iroha_in_set(state->bitness, UINT64_C(0x100010000)))) {
-            *reg = iroha_byte_register(layout->file, (((state->vvvv & 15u) & 7u) & ~3u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, (((state->vvvv & 15u) & 7u) & ~3u), IROHA_ERROR_REGISTER);
         }
         if (local->group == 4u) {
-            *reg = iroha_byte_register(layout->file, (((state->v4 << 4) | (state->vvvv & 15u)) & ~3u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, (((state->v4 << 4) | (state->vvvv & 15u)) & ~3u), IROHA_ERROR_REGISTER);
         }
         if ((iroha_in_set(state->bitness, UINT64_C(0x100010000)) || local->count == 8u)) {
-            *reg = iroha_byte_register(layout->file, ((state->vvvv & 15u) & 7u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, ((state->vvvv & 15u) & 7u), IROHA_ERROR_REGISTER);
         }
-        *reg = iroha_byte_register(layout->file, ((state->v4 << 4) | (state->vvvv & 15u)));
-        if (!*reg) {
-            return IROHA_ERROR_REGISTER;
-        }
-        return IROHA_ERROR_NONE;
-    case 7:
-        *reg = iroha_byte_register(layout->file, state->aaa);
-        if (!*reg) {
-            return IROHA_ERROR_REGISTER;
-        }
-        return IROHA_ERROR_NONE;
-    case 8:
+        return iroha_byte_bind_register(reg, layout->file, ((state->v4 << 4) | (state->vvvv & 15u)), IROHA_ERROR_REGISTER);
+    }
+    case 7: {
+        return iroha_byte_bind_register(reg, layout->file, state->aaa, IROHA_ERROR_REGISTER);
+    }
+    case 8: {
         if (((state->space - IROHA_SPACE_X86_LEGACY) == 6u && iroha_in_set(((state->opcode >> 0) & 7u), UINT64_C(0x15)))) {
-            *reg = iroha_byte_register(20, iroha_byte_maps[6 + ((state->opcode >> 0) & 7u)]);
-            if (!*reg) {
-                return IROHA_ERROR_OPERAND;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, 20, iroha_byte_maps[6 + ((state->opcode >> 0) & 7u)], IROHA_ERROR_OPERAND);
         }
         if (((state->space - IROHA_SPACE_X86_LEGACY) == 6u && (((((state->opcode >> 0) & 7u)) >> 0) & 1u) == 1u)) {
-            *reg = iroha_byte_register(5, iroha_byte_maps[14 + ((state->opcode >> 0) & 7u)]);
-            if (!*reg) {
-                return IROHA_ERROR_OPERAND;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, 5, iroha_byte_maps[14 + ((state->opcode >> 0) & 7u)], IROHA_ERROR_OPERAND);
         }
         if (((((local->bank == 2u && state->rex == 0u) && state->rex2 == 0u) && (state->space - IROHA_SPACE_X86_LEGACY) == 0u) && (((state->opcode >> 0) & 7u) >= 4u))) {
-            *reg = iroha_byte_register(20, ((state->opcode >> 0) & 7u));
-            if (!*reg) {
-                return IROHA_ERROR_OPERAND;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, 20, ((state->opcode >> 0) & 7u), IROHA_ERROR_OPERAND);
         }
         if ((iroha_in_set(state->bitness, UINT64_C(0x100010000)) || local->count == 8u)) {
-            *reg = iroha_byte_register(layout->file, ((state->opcode >> 0) & 7u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, ((state->opcode >> 0) & 7u), IROHA_ERROR_REGISTER);
         }
-        *reg = iroha_byte_register(layout->file, ((((state->b4 << 1) | state->ext_b) << 3) | ((state->opcode >> 0) & 7u)));
-        if (!*reg) {
-            return IROHA_ERROR_REGISTER;
-        }
-        return IROHA_ERROR_NONE;
-    case 10:
+        return iroha_byte_bind_register(reg, layout->file, ((((state->b4 << 1) | state->ext_b) << 3) | ((state->opcode >> 0) & 7u)), IROHA_ERROR_REGISTER);
+    }
+    case 10: {
         iroha_byte_encoded(view, &units->immediate[units->first + 1]);
-        view->value = units->immediate[units->first + 1].value;
-        if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-            view->value = iroha_byte_signed(view->value, view->encoded_bits);
-        }
-        return IROHA_ERROR_NONE;
-    case 11:
+        return iroha_byte_bind_value(view, units->immediate[units->first + 1].value, 1);
+    }
+    case 11: {
         if (iroha_in_set(state->bitness, UINT64_C(0x100010000))) {
             iroha_byte_encoded(view, &units->immediate[units->first]);
-            *reg = iroha_byte_register(layout->file, ((units->immediate[units->first].value >> 4) & 7u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, ((units->immediate[units->first].value >> 4) & 7u), IROHA_ERROR_REGISTER);
         }
         iroha_byte_encoded(view, &units->immediate[units->first]);
-        *reg = iroha_byte_register(layout->file, ((units->immediate[units->first].value >> 4) & 15u));
-        if (!*reg) {
-            return IROHA_ERROR_REGISTER;
-        }
-        return IROHA_ERROR_NONE;
-    case 12:
+        return iroha_byte_bind_register(reg, layout->file, ((units->immediate[units->first].value >> 4) & 15u), IROHA_ERROR_REGISTER);
+    }
+    case 12: {
         if (iroha_in_set(state->bitness, UINT64_C(0x100010000))) {
-            *reg = iroha_byte_register(layout->file, (state->drex_dest & 7u));
-            if (!*reg) {
-                return IROHA_ERROR_REGISTER;
-            }
-            return IROHA_ERROR_NONE;
+            return iroha_byte_bind_register(reg, layout->file, (state->drex_dest & 7u), IROHA_ERROR_REGISTER);
         }
-        *reg = iroha_byte_register(layout->file, state->drex_dest);
-        if (!*reg) {
-            return IROHA_ERROR_REGISTER;
-        }
-        return IROHA_ERROR_NONE;
-    case 13:
+        return iroha_byte_bind_register(reg, layout->file, state->drex_dest, IROHA_ERROR_REGISTER);
+    }
+    case 13: {
         iroha_byte_encoded(view, &units->immediate[units->first]);
-        view->value = (units->immediate[units->first].value & 15u);
-        if ((view->flags & IROHA_OPERAND_SIGNED) && view->encoded_bits) {
-            view->value = iroha_byte_signed(view->value, view->encoded_bits);
-        }
-        return IROHA_ERROR_NONE;
-    case 14:
-        *reg = iroha_byte_register(layout->file, (state->reg ^ 1u));
-        if (!*reg) {
-            return IROHA_ERROR_REGISTER;
-        }
-        return IROHA_ERROR_NONE;
+        return iroha_byte_bind_value(view, (units->immediate[units->first].value & 15u), 1);
+    }
+    case 14: {
+        return iroha_byte_bind_register(reg, layout->file, (state->reg ^ 1u), IROHA_ERROR_REGISTER);
+    }
     default:
         return IROHA_ERROR_OPERAND;
     }
@@ -793,80 +608,35 @@ static Iroha_Error iroha_byte_bind(const Iroha_Byte_State *state, const Iroha_By
 
 #define IROHA_BYTE_MVEX_SELECTOR 4u
 
-static unsigned iroha_byte_choice(const Iroha_Byte_State *state, const Iroha_Byte_Operand *operand,
-                                  unsigned stack_width) {
-    unsigned index = operand->layout;
-    switch (operand->by) {
-    case 1: index += state->operand_size >> 5; break;
-    case 2: index += state->address_size >> 5; break;
-    case 3: index += stack_width >> 5; break;
-    case 4: index += state->mvex_sss; break;
-    }
-    return iroha_byte_choices[index];
+typedef struct Iroha_Byte_Widths {
+    unsigned index[5];
+} Iroha_Byte_Widths;
+
+static inline Iroha_Byte_Widths iroha_byte_widths_at(const Iroha_Byte_State *state,
+                                                      unsigned stack_width) {
+    return (Iroha_Byte_Widths){{
+        0,
+        state->operand_size >> 5,
+        state->address_size >> 5,
+        stack_width >> 5,
+        state->mvex_sss,
+    }};
 }
 
-unsigned iroha_byte_index_flags(unsigned form, unsigned vsib) {
-    switch (form) {
-    case 2762: return IROHA_OPERAND_MIB;
-    case 2763: return IROHA_OPERAND_MIB;
-    case 2771: return IROHA_OPERAND_MIB;
-    case 2772: return IROHA_OPERAND_MIB;
-    case 7082: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7083: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7087: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7088: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7089: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7090: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7091: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7092: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7093: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7094: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7095: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7096: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7097: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7098: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7111: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7112: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7113: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7114: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7115: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7116: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7117: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7118: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7119: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7120: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7129: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7130: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7131: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7132: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7133: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7134: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7146: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7147: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7151: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7152: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7153: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7154: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7155: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7156: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7157: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    case 7158: return IROHA_OPERAND_VSIB | IROHA_OPERAND_QWORD_INDEX;
-    }
-    if (vsib) {
-        return IROHA_OPERAND_VSIB;
-    }
-    return 0;
-}
-
-static inline unsigned iroha_byte_check_masks(unsigned i) {
-    unsigned page  = i / 256u;
-    unsigned lane  = i % 256u;
-    unsigned entry = iroha_byte_check_masks_pages[page];
-    unsigned width = entry & 3u;
-    unsigned bit   = (entry >> 2) * 256u + lane * width;
-    unsigned base  = ((entry >> 2) & 0u);
-    return base + iroha_bits_at(iroha_byte_check_masks_packed, bit, width);
-}
+typedef enum Iroha_Byte_Fill {
+    IROHA_BYTE_FILL_NONE       = 0,
+    IROHA_BYTE_FILL_RM_REG     = 1,
+    IROHA_BYTE_FILL_REG_RM     = 2,
+    IROHA_BYTE_FILL_RM_IMM     = 3,
+    IROHA_BYTE_FILL_OPCODE_IMM = 4,
+    IROHA_BYTE_FILL_RM         = 5,
+    IROHA_BYTE_FILL_BRANCH     = 6,
+    IROHA_BYTE_FILL_PUSH       = 7,
+    IROHA_BYTE_FILL_POP        = 8,
+    IROHA_BYTE_FILL_CALL       = 9,
+    IROHA_BYTE_FILL_RETURN     = 10,
+    IROHA_BYTE_FILL_VECTOR     = 11,
+} Iroha_Byte_Fill;
 
 static inline uint32_t iroha_byte_key(const Iroha_Byte_State *state) {
     uint32_t key = (state->mod == 3);
@@ -1366,6 +1136,14 @@ int iroha_byte_presets(Iroha_Byte_State *state, unsigned desc,
     return 1;
 }
 
+static inline void iroha_byte_rex(Iroha_Byte_State *state, unsigned last) {
+    state->ext_b          = last & 1u;
+    state->r              = (last >> 2) & 1u;
+    state->w              = (last >> 3) & 1u;
+    state->x              = (last >> 1) & 1u;
+    state->rex            = 1;
+}
+
 static Iroha_Error iroha_byte_prefixes(const Iroha_Context *ctx, Iroha_Byte_State *state,
                                        Iroha_Byte_Cursor *cursor) {
     if (cursor->end && state->bitness == 16 && (state->emulation8080 == 1u)) {
@@ -1491,11 +1269,7 @@ static Iroha_Error iroha_byte_prefixes(const Iroha_Context *ctx, Iroha_Byte_Stat
         iroha_byte_take(cursor, IROHA_SEGMENT_PREFIX, legacy);
     }
     if (last) {
-        state->ext_b          = last & 1u;
-        state->r              = (last >> 2) & 1u;
-        state->w              = (last >> 3) & 1u;
-        state->x              = (last >> 1) & 1u;
-        state->rex            = 1;
+        iroha_byte_rex(state, last);
         iroha_byte_take(cursor, IROHA_SEGMENT_REX, 1);
     }
     return IROHA_ERROR_NONE;
@@ -1724,84 +1498,6 @@ static Iroha_Error iroha_byte_escape(const Iroha_Context *ctx, Iroha_Byte_State 
     return IROHA_ERROR_NONE;
 }
 
-static IROHA_INLINE unsigned iroha_byte_vector_escape(const Iroha_Context *ctx,
-                                                       Iroha_Byte_State *state,
-                                                       const uint8_t *text) {
-    switch (text[0]) {
-    case 197:
-        if ((((iroha_byte_policy_vector_escape_probe(ctx) == 1u) || (iroha_byte_feature(ctx, IROHA_FEATURE_X86_VEX, 1u) == 1u)))) {
-            state->space          = IROHA_SPACE_X86_VEX;
-            state->pp             = text[1] & 3u;
-            state->r              = (~(unsigned)text[1] >> 7) & 1u;
-            state->vl             = (text[1] >> 2) & 1u;
-            state->vvvv           = (~(unsigned)text[1] >> 3) & 15u;
-            state->map            = 1;
-            state->w              = 0;
-            state->x              = 0;
-            state->ext_b          = 0;
-            return 2;
-        }
-        break;
-    case 196:
-        if ((((iroha_byte_policy_vector_escape_probe(ctx) == 1u) || (iroha_byte_feature(ctx, IROHA_FEATURE_X86_VEX, 1u) == 1u)))) {
-            state->space          = IROHA_SPACE_X86_VEX;
-            state->ext_b          = (~(unsigned)text[1] >> 5) & 1u;
-            state->r              = (~(unsigned)text[1] >> 7) & 1u;
-            state->x              = (~(unsigned)text[1] >> 6) & 1u;
-            state->map            = text[1] & 31u;
-            state->pp             = text[2] & 3u;
-            state->vl             = (text[2] >> 2) & 1u;
-            state->vvvv           = (~(unsigned)text[2] >> 3) & 15u;
-            state->w              = (text[2] >> 7) & 1u;
-            return 3;
-        }
-        break;
-    case 98:
-        if ((((((iroha_byte_policy_vector_escape_probe(ctx) == 1u) || (iroha_byte_feature(ctx, IROHA_FEATURE_X86_EVEX, 1u) == 1u)) && (iroha_byte_policy_i86_aliases(ctx) == 0u)) && (iroha_in_set(state->bitness, UINT64_C(0x100010000)) || (iroha_byte_feature(ctx, IROHA_FEATURE_X86_KNC, 0u) == 0u))))) {
-            state->space          = IROHA_SPACE_X86_EVEX;
-            state->ext_b          = (~(unsigned)text[1] >> 5) & 1u;
-            state->b4             = (text[1] >> 3) & 1u;
-            state->r              = (~(unsigned)text[1] >> 7) & 1u;
-            state->r4             = (~(unsigned)text[1] >> 4) & 1u;
-            state->x              = (~(unsigned)text[1] >> 6) & 1u;
-            state->map            = text[1] & 7u;
-            state->pp             = text[2] & 3u;
-            state->u              = (text[2] >> 2) & 1u;
-            state->vvvv           = (~(unsigned)text[2] >> 3) & 15u;
-            state->w              = (text[2] >> 7) & 1u;
-            state->x4             = (~(unsigned)text[2] >> 2) & 1u;
-            state->aaa            = text[3] & 7u;
-            state->evex_b         = (text[3] >> 4) & 1u;
-            state->v4             = (~(unsigned)text[3] >> 3) & 1u;
-            state->vl             = (text[3] >> 5) & 3u;
-            state->z              = (text[3] >> 7) & 1u;
-            state->nd             = (text[3] >> 4) & 1u;
-            state->nf             = (text[3] >> 2) & 1u;
-            state->scc            = text[3] & 15u;
-            return 4;
-        }
-        break;
-    }
-    return 0;
-}
-
-static IROHA_INLINE int iroha_byte_vector_valid(const Iroha_Context *ctx,
-                                                 const Iroha_Byte_State *state) {
-    if ((((state->space - IROHA_SPACE_X86_LEGACY) == 1u) && ((iroha_byte_feature(ctx, IROHA_FEATURE_X86_EVEX, 1u) == 0u) || (iroha_byte_feature(ctx, IROHA_FEATURE_X86_KNC, 0u) == 1u)))) {
-        return 0;
-    }
-    if ((((state->space - IROHA_SPACE_X86_LEGACY) == 2u) && (iroha_byte_feature(ctx, IROHA_FEATURE_X86_VEX, 1u) == 0u))) {
-        return 0;
-    }
-    if ((((((state->space - IROHA_SPACE_X86_LEGACY) == 3u) && (iroha_byte_feature(ctx, IROHA_FEATURE_X86_XOP, 1u) == 0u)) && (iroha_byte_feature(ctx, IROHA_FEATURE_X86_LWP, 1u) == 0u)) && (iroha_byte_feature(ctx, IROHA_FEATURE_X86_TBM, 1u) == 0u))) {
-        return 0;
-    }
-    if ((((((state->space - IROHA_SPACE_X86_LEGACY) == 1u) && (state->map != 4u)) && (state->z == 1u)) && (state->aaa == 0u))) {
-        return 0;
-    }
-    return 1;
-}
-
 static inline void iroha_byte_read_opcode(Iroha_Byte_State *state, unsigned byte) {
     state->opcode         = byte;
     state->srm            = byte & 7u;
@@ -1828,10 +1524,14 @@ static inline unsigned iroha_byte_memory_form(const Iroha_Byte_State *state) {
     return 0;
 }
 
-static inline Iroha_Error iroha_byte_check_modrm(const Iroha_Context *ctx, Iroha_Byte_State *state) {
+static inline void iroha_byte_settle_modrm(Iroha_Byte_State *state) {
     if (!(iroha_byte_memory_form(state) == 1u)) {
         state->x4 = 0;
     }
+}
+
+static inline Iroha_Error iroha_byte_check_modrm(const Iroha_Context *ctx, Iroha_Byte_State *state) {
+    iroha_byte_settle_modrm(state);
     return iroha_byte_modrm_valid(ctx, state);
 }
 
@@ -1841,6 +1541,16 @@ static inline void iroha_byte_read_extra(Iroha_Byte_State *state, unsigned byte)
     state->oc0            = (byte >> 3) & 1u;
     state->r              = (byte >> 2) & 1u;
     state->x              = (byte >> 1) & 1u;
+}
+
+static inline unsigned iroha_byte_limit(const Iroha_Context *ctx) {
+    if (((iroha_byte_feature(ctx, IROHA_FEATURE_X86_I386, 1u) == 0u) && (iroha_byte_feature(ctx, IROHA_FEATURE_X86_I286REAL, 1u) == 1u))) {
+        return 10;
+    }
+    if (iroha_byte_feature(ctx, IROHA_FEATURE_X86_I386, 1u) == 1u) {
+        return 15;
+    }
+    return UINT16_MAX;
 }
 
 static inline void iroha_byte_apply_payload(Iroha_Byte_State *state) {
@@ -1873,28 +1583,26 @@ static inline unsigned iroha_byte_hint_prefix(unsigned i) {
 #define IROHA_BYTE_HINT_COUNT 100u
 
 static void iroha_byte_hints(const Iroha_Context *ctx, const Iroha_Byte_State *state,
-                             Iroha_Match *match) {
+                             const Iroha_Match *match, Iroha_Fields *fields) {
     unsigned index = iroha_op_first(match->form) + match->encoding - IROHA_BYTE_FIRST;
     if (index >= IROHA_BYTE_HINT_COUNT) {
         return;
     }
     unsigned hint = iroha_byte_hint_prefix(index);
     if (hint == 1u && iroha_in_set(state->segment, UINT64_C(0x6))) {
-        match->fields.branch_hint = state->segment;
+        fields->branch_hint = state->segment;
         return;
     }
     if ((((((iroha_byte_feature(ctx, IROHA_FEATURE_X86_IBT, 1u) == 1u) && (hint == 2u)) && (state->bitness == 64u)) && (state->prefix_3e == 1u)) && iroha_in_set(state->segment, UINT64_C(0x4f)))) {
-        match->fields.no_track = 2u;
+        fields->no_track = 2u;
         return;
     }
     if (((((iroha_byte_feature(ctx, IROHA_FEATURE_X86_IBT, 1u) == 1u) && (hint == 2u)) && iroha_in_set(state->bitness, UINT64_C(0x100010000))) && (state->segment == 2u))) {
-        match->fields.no_track = 2u;
+        fields->no_track = 2u;
         return;
     }
 }
 
-#define IROHA_LDE_REX 128u
-#define IROHA_LDE_REPEAT 2048u
 #define IROHA_LDE_STRIDE 14u
 
 static inline unsigned iroha_lde_entry(unsigned i) {
@@ -1906,6 +1614,9 @@ static inline unsigned iroha_lde_entry(unsigned i) {
     unsigned base  = ((entry >> 3) & 7u);
     return base + iroha_bits_at(iroha_lde_entry_packed, bit, width);
 }
+
+#define iroha_scan_memory 6u
+#define iroha_scan_modrm 2040u
 
 static inline unsigned iroha_wo_gate_values(unsigned i) {
     unsigned page  = i / 64u;
@@ -2391,6 +2102,10 @@ static inline uint64_t iroha_guard_context(const Iroha_Context *ctx, unsigned fi
     }
 }
 
+static inline unsigned iroha_guard_bits(uint32_t word, unsigned cut) {
+    return (word >> (cut & 31u)) & (UINT32_MAX >> (31u - (cut >> 5)));
+}
+
 static uint64_t iroha_guard_binary(const Iroha_Context *ctx, uint32_t word, unsigned op, unsigned arg);
 
 static inline uint64_t iroha_word_guard(const Iroha_Context *ctx, uint32_t word, unsigned code) {
@@ -2569,43 +2284,134 @@ static Iroha_Error iroha_word_missing(const Iroha_Context *ctx, Iroha_Opcode_Can
     return IROHA_ERROR_FEATURE;
 }
 
-IROHA_GCC_NOINLINE static Iroha_Error iroha_decode_fallback(const Iroha_Context *ctx, uint32_t ea,
-                                         const uint8_t *text, size_t length,
-                                         Iroha_Instruction *out);
-
-Iroha_Error IrohaDecode(const Iroha_Context *ctx, uint32_t ea, const uint8_t *text, size_t length,
-                        Iroha_Instruction *out) {
-    if (!out) {
-        return IROHA_ERROR_INVALID;
-    }
-
-    if (ctx && text && !ctx->decode && iroha_projection_mode(ctx)) {
-        switch (ctx->arch) {
-        case IROHA_X86:
-            if (length >= IROHA_LDE_WINDOW) {
-                Iroha_Byte_Projection result = iroha_byte_project(ctx, text);
-                if (result.size) {
-                    iroha_byte_store(text, ea, out, result);
-                    return IROHA_ERROR_NONE;
-                }
+static IROHA_INLINE unsigned iroha_direct_form(const Iroha_Context *ctx, uint32_t word,
+                                                  unsigned *size) {
+    switch (ctx->arch) {
+    case IROHA_ARM: {
+        if (!(iroha_word_allowed(ctx, 868u))) {
+            return 0;
+        }
+        if (!(((ctx->bitness == 64u) || (ctx->thumb == 0u)) && (ctx->bitness == 64u))) {
+            return 0;
+        }
+        unsigned key = ((word >> 21) & 2047u);
+        *size = 4;
+        unsigned id = iroha_direct_arm[key];
+        const Iroha_ARM_Row *row = &iroha_direct_arm_rows[id];
+        if ((word & row->mask) != row->match) {
+            return 0;
+        }
+        unsigned choice = row->choice;
+        unsigned form   = row->form;
+        if (!choice) {
+            return form;
+        }
+        unsigned guard = iroha_direct_arm_low_guard[choice];
+        if (word & iroha_direct_arm_selector[choice]) {
+            form  = iroha_direct_arm_alternate[choice];
+            guard = iroha_direct_arm_high_guard[choice];
+        }
+        switch (guard) {
+        case 1:
+            if (!(iroha_guard_bits(word, 74u) < 5u)) {
+                return 0;
             }
             break;
-        case IROHA_ARM:
-            if (iroha_project_word(ctx, text, length, ea, out)) {
-                return IROHA_ERROR_NONE;
+        case 2:
+            if (((UINT64_C(16753531353454084096) >> iroha_guard_bits(word, 170u)) & 1u)) {
+                return 0;
             }
             break;
-        case IROHA_RISCV:
-            if (iroha_project_word(ctx, text, length, ea, out)) {
-                return IROHA_ERROR_NONE;
+        case 3:
+            if ((iroha_guard_bits(word, 128u) == iroha_guard_bits(word, 138u))) {
+                return 0;
             }
             break;
-        default:
+        case 4:
+            if ((!((word & 992u) == 992u) && ((iroha_guard_bits(word, 128u) == iroha_guard_bits(word, 133u)) || (iroha_guard_bits(word, 133u) == iroha_guard_bits(word, 138u))))) {
+                return 0;
+            }
+            break;
+        case 5:
+            if ((iroha_guard_bits(word, 128u) == iroha_guard_bits(word, 138u)) || (!((word & 992u) == 992u) && ((iroha_guard_bits(word, 128u) == iroha_guard_bits(word, 133u)) || (iroha_guard_bits(word, 133u) == iroha_guard_bits(word, 138u))))) {
+                return 0;
+            }
+            break;
+        case 6:
+            if ((!((word & 992u) == 992u) && (iroha_guard_bits(word, 128u) == iroha_guard_bits(word, 133u)))) {
+                return 0;
+            }
+            break;
+        case 7:
+            if (!((UINT64_C(196) >> iroha_guard_bits(word, 77u)) & 1u)) {
+                return 0;
+            }
+            break;
+        case 8:
+            if (((iroha_guard_bits(word, 128u) == iroha_guard_bits(word, 144u)) || (iroha_guard_bits(word, 138u) == iroha_guard_bits(word, 144u))) || (!((word & 992u) == 992u) && (iroha_guard_bits(word, 133u) == iroha_guard_bits(word, 144u)))) {
+                return 0;
+            }
+            break;
+        case 9:
+            if ((((UINT64_C(7530159316599308288) >> iroha_guard_bits(word, 170u)) & 1u) && !((word & 4194304u) == 4194304u)) || ((word & 64512u) == 64512u)) {
+                return 0;
+            }
+            break;
+        case 10:
+            if (((word & 64512u) == 64512u)) {
+                return 0;
+            }
             break;
         }
+        return form;
     }
-
-    return iroha_decode_fallback(ctx, ea, text, length, out);
+    case IROHA_RISCV: {
+        if (ctx->custom) {
+            return 0;
+        }
+        if (!(iroha_word_allowed(ctx, 1412u))) {
+            return 0;
+        }
+        if (!(iroha_word_allowed(ctx, 1277u) | iroha_word_allowed(ctx, 1272u))) {
+            return 0;
+        }
+        if ((IROHA_TEST(ctx->present.words, IROHA_FEATURE_RISCV_E) == 1u)) {
+            return 0;
+        }
+        unsigned wide = !((word & 3u) != 3u);
+        *size = 2u + 2u * wide;
+#if defined(__BMI2__) && defined(__clang__) && defined(__x86_64__)
+        static const uint64_t masks[] = {
+            64611u,
+            64611u,
+            64611u,
+            3221254268u | IROHA_BIT(32),
+        };
+        uint64_t mask = masks[word & 3u];
+        unsigned key  = (unsigned)_pext_u64(word | IROHA_BIT(32), mask);
+#elif defined(__BMI2__)
+        unsigned mask = 64611u;
+        if (wide) {
+            mask = 3221254268u;
+        }
+        unsigned key = _pext_u32(word, mask) + 1024u * wide;
+#else
+        unsigned narrow_key = ((word >> 0) & 3u) | ((word >> 3) & 12u) | ((word >> 6) & 1008u);
+        unsigned wide_key   = ((word >> 2) & 31u) | ((word >> 7) & 224u) | ((word >> 22) & 768u);
+        unsigned key = (narrow_key & (wide - 1u)) | ((wide_key + 1024u) & (0u - wide));
+#endif
+        unsigned id = iroha_direct_riscv[key];
+        const Iroha_RISCV_Row *row = &iroha_direct_riscv_rows[id];
+        unsigned allowed = (word | 1u) & row->exclude;
+        if ((word & row->mask) || !allowed) {
+            return 0;
+        }
+        unsigned high = (word & row->selector) != 0;
+        return (uint16_t)(row->forms >> (16u * high));
+    }
+    default:
+        return 0;
+    }
 }
 
 typedef enum Iroha_Prefix_Role {

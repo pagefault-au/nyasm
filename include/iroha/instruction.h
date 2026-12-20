@@ -138,6 +138,11 @@ Iroha_Error IrohaDecode(const Iroha_Context *ctx, uint32_t ea, const uint8_t *te
                         Iroha_Instruction *out);
 Iroha_Error IrohaDecodeEx(const Iroha_Context *ctx, uint32_t ea, const uint8_t *text, size_t length,
                           Iroha_Instruction *out, Iroha_Decode_Info *info);
+
+Iroha_Error IrohaDecodeStream(const Iroha_Context *ctx, uint32_t ea, const uint8_t *text,
+                              size_t length, Iroha_Instruction *out, size_t capacity,
+                              size_t *count);
+
 Iroha_Step  IrohaDecodedStep(const Iroha_Instruction *inst, const Iroha_Decode_Info *info);
 int         IrohaReadField(const Iroha_Step *step, Iroha_Symbol symbol, uint64_t *value);
 

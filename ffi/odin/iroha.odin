@@ -743,6 +743,16 @@ foreign lib {
 		info: ^Decode_Info,
 	) -> Error ---
 
+	DecodeStream :: proc(
+		ctx: ^Context,
+		ea: u32,
+		text: [^]u8,
+		length: c.size_t,
+		out: [^]Instruction,
+		capacity: c.size_t,
+		count: [^]c.size_t,
+	) -> Error ---
+
 	DecodedStep :: proc(inst: ^Instruction, info: ^Decode_Info) -> Step ---
 
 	ReadField :: proc(step: ^Step, symbol: Symbol, value: [^]u64) -> c.int ---
