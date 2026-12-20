@@ -34,7 +34,6 @@ static inline unsigned iroha_effect_results(unsigned i) {
     return iroha_packed(iroha_effect_results_data, i, 3u);
 }
 
-#define IROHA_X87_STACK 1
 #define IROHA_OPMASK_CLASS 18u
 
 static inline unsigned iroha_state_views(unsigned i) {
@@ -1593,7 +1592,6 @@ static uint64_t iroha_slice_factor(Iroha_Builder *b, uint32_t id, uint32_t unit)
     }
     return UINT64_MAX;
 }
-#ifdef IROHA_VLEN_FIRST
 
 static uint32_t iroha_vector_capacity(Iroha_Builder *b, uint32_t length) {
     Iroha_Expression e = iroha_get(b, length);
@@ -1606,10 +1604,6 @@ static uint32_t iroha_vector_capacity(Iroha_Builder *b, uint32_t length) {
     }
     return 0;
 }
-#else
-
-#define iroha_vector_capacity(b, length) 0u
-#endif
 
 static uint32_t iroha_slice_length(Iroha_Builder *b, uint32_t high, uint32_t low) {
     uint64_t offset = 1;
@@ -2115,7 +2109,6 @@ enum {
     IROHA_BOUND_VIEWS = 2,
     IROHA_STATE_FEATURE = UINT16_MAX - 1,
 };
-#ifdef IROHA_X87_STACK
 
 static int iroha_stack_view(uint32_t reg) {
     return reg >= IROHA_REG_X86_ST0 && reg <= IROHA_REG_X86_ST7;
@@ -2132,12 +2125,10 @@ static Iroha_Location iroha_stack_input(Iroha_Location key) {
     }
     return key;
 }
-#endif
 
 static int iroha_same_storage(const Iroha_Query *q, uint32_t a, uint32_t b) {
     uint32_t first  = iroha_reg_base(a);
     uint32_t second = iroha_reg_base(b);
-#ifdef IROHA_X87_STACK
     if (iroha_stack_view(a) || iroha_stack_view(b)) {
         if (iroha_stack_view(b)) {
             if (iroha_stack_view(a)) {
@@ -2156,16 +2147,12 @@ static int iroha_same_storage(const Iroha_Query *q, uint32_t a, uint32_t b) {
         }
         return !top.width || ((top.bits + iroha_reg_number(a)) & 7) == second - IROHA_REG_X86_FPU_R0;
     }
-#else
-    (void)q;
-#endif
     return first == second;
 }
 
 static uint32_t iroha_input_offset(Iroha_Input input) {
     return iroha_view(input.location.index).offset + input.location.lane * input.value.width;
 }
-#ifdef IROHA_BYTE_ARCH
 
 static unsigned iroha_byte_address_lanes(unsigned form);
 
@@ -2176,10 +2163,6 @@ static unsigned iroha_address_lanes(const Iroha_Builder *b, unsigned index) {
     }
     return 1;
 }
-#else
-
-#define iroha_address_lanes(b, index) 1u
-#endif
 
 static uint32_t iroha_input_lane(Iroha_Builder *b, Iroha_Location key, uint32_t width,
                                  uint32_t source) {
@@ -2187,11 +2170,9 @@ static uint32_t iroha_input_lane(Iroha_Builder *b, Iroha_Location key, uint32_t 
         key.kind == IROHA_LOCATION_ADDRESS) {
         key.index += b->step * IROHA_MAX_OPERANDS;
     }
-#ifdef IROHA_X87_STACK
     if (key.kind == IROHA_LOCATION_REGISTER) {
         key = iroha_stack_input(key);
     }
-#endif
     Iroha_Value v = iroha_bound(b->query->inputs, b->query->count, key);
     if (v.width) {
         if (width && width != v.width) {
@@ -2232,12 +2213,10 @@ static uint32_t iroha_input_lane(Iroha_Builder *b, Iroha_Location key, uint32_t 
         if (bits) {
             return iroha_literal(b, bits, width);
         }
-#ifdef IROHA_BYTE_ARCH
         if (!b->decoded && b->arch == IROHA_BYTE_ARCH &&
             iroha_byte_fixed_field(b->form, symbol, width, &bits)) {
             return iroha_literal(b, bits, width);
         }
-#endif
         unsigned shift = iroha_word_field_shift(b->arch * IROHA_SYMBOL_COUNT + symbol);
         if (shift < 32) {
             Iroha_Instruction inst = {.form = b->form};
@@ -2272,7 +2251,6 @@ static uint32_t iroha_input_lane(Iroha_Builder *b, Iroha_Location key, uint32_t 
             if (input.location.kind != IROHA_LOCATION_REGISTER) {
                 continue;
             }
-#ifdef IROHA_X87_STACK
             input.location = iroha_stack_input(input.location);
             if (iroha_stack_row(key.index) && iroha_stack_view(input.location.index) &&
                 input.location.lane == key.lane) {
@@ -2285,7 +2263,6 @@ static uint32_t iroha_input_lane(Iroha_Builder *b, Iroha_Location key, uint32_t 
                 value        = iroha_build_op(b, IROHA_OP_MERGE, val, value, at);
                 continue;
             }
-#endif
             if (iroha_reg_base(input.location.index) != key.index) {
                 continue;
             }
@@ -2470,7 +2447,6 @@ static Iroha_Term iroha_reg_ref(Iroha_Builder *b, uint32_t reg, uint32_t width, 
 
     uint32_t base = iroha_reg_base(reg);
     uint32_t bits = iroha_view(base).bits;
-#ifdef IROHA_X87_STACK
     if (iroha_stack_view(reg)) {
         if (width && width * lanes != 80) {
             iroha_fail(b, IROHA_INVALID);
@@ -2495,7 +2471,6 @@ static Iroha_Term iroha_reg_ref(Iroha_Builder *b, uint32_t reg, uint32_t width, 
             lanes = 8;
         }
     }
-#endif
     if (!base || !bits || !view.bits || view.offset + view.bits > bits) {
         iroha_fail(b, IROHA_PARTIAL);
         return t;
@@ -2518,12 +2493,10 @@ static Iroha_Term iroha_reg_ref(Iroha_Builder *b, uint32_t reg, uint32_t width, 
     uint32_t count;
     iroha_chunks(bits, &stride, &count);
     count *= rows;
-#ifdef IROHA_X87_STACK
     if (base == IROHA_REG_X86_FPU_R) {
         stride = 16;
         count  = 40;
     }
-#endif
     t.slot = iroha_global(b, IrohaPhysical(base), stride, count);
     if (t.slot) {
         t.reg      = (uint16_t)reg;
@@ -2563,11 +2536,9 @@ static Iroha_Shape iroha_shape(const Iroha_Query *q, unsigned id, unsigned varia
     unsigned binding = iroha_shape_binding(id);
     unsigned role    = iroha_shape_role(id);
     unsigned flags   = iroha_role_flags[role] & ~(IROHA_READ_OP | IROHA_WRITE_OP);
-#ifdef IROHA_OPMASK_CLASS
     if (iroha_role_class[role] == IROHA_OPMASK_CLASS) {
         flags |= IROHA_OPMASK_OP;
     }
-#endif
     flags |= (access & 3) << 2;
     flags |= (iroha_access_code(id, 0) & 3) * IROHA_SOURCE_OP;
     unsigned width = q->width;
@@ -3055,11 +3026,9 @@ static Iroha_Term iroha_reference(Iroha_Builder *b, Iroha_Location key, int fami
 
         iroha_chunks(iroha_view(reg).bits, &width, &lanes);
         uint32_t rows = iroha_register_rows(reg);
-#ifdef IROHA_X87_STACK
         if (reg == IROHA_REG_X86_FPU_R) {
             rows = 8;
         }
-#endif
         if (rows > 1 || (!iroha_view(reg).file && lanes > 1)) {
             Iroha_Term t = iroha_ref(iroha_global(b, key, width, lanes * rows));
             t.width = iroha_view(reg).bits;
@@ -3169,12 +3138,8 @@ static uint32_t iroha_scaled_index(Iroha_Builder *b, const Iroha_Operand_View *v
     }
     uint32_t top = value;
     if (!shift) {
-#ifdef IROHA_INDEX_CARRY
         top   = iroha_resize(b, iroha_reg_ref(b, IROHA_INDEX_CARRY, 1, 1, 1).value, width);
         shift = 1;
-#else
-        return iroha_fail(b, IROHA_INVALID);
-#endif
     }
     uint32_t low  = iroha_pair(b, IROHA_OP_SHR, value, iroha_integer(b, shift));
     uint32_t high = iroha_pair(b, IROHA_OP_SHL, top, iroha_integer(b, width - shift));
@@ -3749,12 +3714,10 @@ static void iroha_store(Iroha_Builder *b, Iroha_Term dst, uint32_t value, uint32
     uint32_t policy = 0;
     uint32_t limit  = s->lanes;
     uint32_t origin = 0;
-#ifdef IROHA_X87_STACK
     if (dst.reg && iroha_stack_row(iroha_reg_base(dst.reg))) {
         origin = (iroha_reg_base(dst.reg) - IROHA_REG_X86_FPU_R0) * 80;
         limit  = (origin + 80) / s->width;
     }
-#endif
     if (!dst.reg && !dst.offset && (dst.flags & IROHA_BOX_UPPER)) {
         policy = IROHA_BOX_UPPER;
     }
@@ -7939,7 +7902,6 @@ static int iroha_bind_query(Iroha_Builder *b, const Iroha_Location *keys, uint32
         int      alias = iroha_whole_register(key.index) != base;
         iroha_chunks(iroha_view(key.index).bits, &width, &lanes);
         lanes *= iroha_register_rows(key.index);
-#ifdef IROHA_X87_STACK
         if (key.index == IROHA_REG_X86_FPU_R) {
             alias = 1;
             lanes *= 8;
@@ -7947,7 +7909,6 @@ static int iroha_bind_query(Iroha_Builder *b, const Iroha_Location *keys, uint32
         if (iroha_stack_view(key.index)) {
             base = key.index;
         }
-#endif
         if (!base || width != q->inputs[i].value.width || key.lane >= lanes) {
             return 0;
         }
@@ -7956,18 +7917,14 @@ static int iroha_bind_query(Iroha_Builder *b, const Iroha_Location *keys, uint32
         }
         b->physical = IROHA_BOUND_VIEWS;
         Iroha_Input current = q->inputs[i];
-#ifdef IROHA_X87_STACK
         current.location = iroha_stack_input(current.location);
-#endif
         uint32_t low = iroha_input_offset(current);
         for (uint32_t j = 0; j < q->count; ++j) {
             Iroha_Input other = q->inputs[j];
             if (i == j || other.location.kind != IROHA_LOCATION_REGISTER) {
                 continue;
             }
-#ifdef IROHA_X87_STACK
             other.location = iroha_stack_input(other.location);
-#endif
             if (!iroha_same_storage(q, current.location.index, other.location.index)) {
                 continue;
             }
@@ -8075,15 +8032,11 @@ static int iroha_bind_step(Iroha_Builder *b, unsigned base, unsigned form, const
             b->views[i] = q->operands + i;
         }
         if (!step && !q->lanes && !b->views[i] && !b->shapes[i].bits) {
-#ifdef IROHA_BYTE_ARCH
             if (arch == IROHA_BYTE_ARCH) {
                 iroha_byte_shape_size(b, i, b->shapes + i);
                 continue;
             }
-#endif
-#ifdef IROHA_WORD_STREAM
             iroha_word_shape_size(b, base, i, b->shapes + i);
-#endif
         }
         if (b->views[i] && !iroha_bind_view(b, b->views[i], b->shapes + i)) {
             return 0;
@@ -9195,7 +9148,6 @@ uint32_t IrohaEvaluateSteps(const Iroha_Function *fn, Iroha_Evaluation *ev, uint
     }
     return IROHA_OK;
 }
-#ifdef IROHA_BYTE_ARCH
 
 static unsigned iroha_byte_form_plan(const Iroha_Instruction *inst) {
     return iroha_byte_plan(iroha_byte_descriptor(IrohaBaseForm(inst), IrohaEncodingIndex(inst)));
@@ -9215,8 +9167,6 @@ static unsigned iroha_byte_address_lanes(unsigned form) {
     }
     return bits / 32;
 }
-#endif
-#ifdef IROHA_WORD_STREAM
 
 static int iroha_word_layout(Iroha_Context *ctx, Iroha_Step *step, Iroha_Decode_Info *info) {
     const Iroha_Instruction *inst = &step->instruction;
@@ -9231,7 +9181,6 @@ static int iroha_word_layout(Iroha_Context *ctx, Iroha_Step *step, Iroha_Decode_
     uint32_t fixed = enc.mask | enc.should_mask;
     uint32_t seed  = enc.match | enc.should_match | (iroha_word_defaults(space) & ~fixed);
     uint32_t mask  = iroha_word_selector_masks[iroha_word_selector[program]];
-#ifdef IROHA_INDEX_CARRY
     if (ctx->arch == IROHA_ARM) {
         ctx->vl = 1;
         ctx->bitness = 64;
@@ -9239,8 +9188,6 @@ static int iroha_word_layout(Iroha_Context *ctx, Iroha_Step *step, Iroha_Decode_
             ctx->bitness = 32;
         }
     }
-#endif
-#ifdef IROHA_VLEN_FIRST
     if (ctx->arch == IROHA_RISCV) {
         if (!iroha_word_supported(ctx, base)) {
             if (ctx->bitness == 32) {
@@ -9252,7 +9199,6 @@ static int iroha_word_layout(Iroha_Context *ctx, Iroha_Step *step, Iroha_Decode_
         ctx->vl   = 8;
         ctx->vsew = 2;
     }
-#endif
     unsigned vectors = 0;
     unsigned regs[IROHA_MAX_OPERANDS] = {0};
     for (unsigned i = 0; i < count; ++i) {
@@ -9299,7 +9245,6 @@ static int iroha_word_layout(Iroha_Context *ctx, Iroha_Step *step, Iroha_Decode_
     } while (change);
     return 0;
 }
-#endif
 
 Iroha_Function IrohaSymbolicForm(int iform, const Iroha_Query *query,
                                  const Iroha_Location *requested, uint32_t count,
@@ -9313,7 +9258,6 @@ Iroha_Function IrohaSymbolicForm(int iform, const Iroha_Query *query,
     }
     Iroha_Instruction inst = {.form = (uint16_t)iform};
     unsigned arch = iroha_header_arch[iroha_header(IrohaBaseForm(&inst))];
-#ifdef IROHA_BYTE_ARCH
     if (arch == IROHA_BYTE_ARCH) {
         Iroha_Query q = *query;
         unsigned plan  = iroha_byte_form_plan(&inst);
@@ -9341,8 +9285,6 @@ Iroha_Function IrohaSymbolicForm(int iform, const Iroha_Query *query,
         fn.layout.width = q.width;
         return fn;
     }
-#endif
-#ifdef IROHA_WORD_STREAM
     Iroha_Context ctx = {.arch = arch, .bitness = 64};
     if (query->width == 32) {
         ctx.bitness = 32;
@@ -9373,6 +9315,5 @@ Iroha_Function IrohaSymbolicForm(int iform, const Iroha_Query *query,
     fn.layout.width = ctx.bitness;
     fn.layout.vl    = ctx.vl;
     fn.layout.vsew  = ctx.vsew;
-#endif
     return fn;
 }

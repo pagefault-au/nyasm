@@ -894,13 +894,8 @@ Iroha_Error iroha_check_step(const Iroha_Context *ctx, const Iroha_Step *step) {
     if (!iroha_mode(ctx)) {
         return IROHA_ERROR_MODE;
     }
-#ifdef IROHA_WORD_STREAM
     unsigned first = iroha_register_starts[ctx->arch];
     unsigned count = iroha_register_starts[ctx->arch + 1] - first;
-#else
-    unsigned first = IROHA_X86_REG_START;
-    unsigned count = IROHA_X86_REG_COUNT;
-#endif
     for (unsigned i = 0; i < step->count; ++i) {
         const Iroha_Operand_View *view = step->operands + i;
         if (!iroha_valid_register(view->reg, first, count) ||
@@ -1022,26 +1017,20 @@ static int iroha_same_operand(const Iroha_Context *ctx, const Iroha_Instruction 
         if (!ctx->has_address) {
             return 0;
         }
-#ifdef IROHA_BYTE_ARCH
         if (iroha_byte_stream(ctx)) {
             value = iroha_byte_target(ctx->image_base + inst->ea + inst->size, got);
         }
-#endif
-#ifdef IROHA_WORD_STREAM
         if (!iroha_byte_stream(ctx)) {
             value += iroha_word_pc(ctx, inst);
         }
-#endif
     }
     return want->value == value;
 }
 
 static inline Iroha_Truth iroha_encoder_support(const Iroha_Context *ctx, unsigned form) {
-#ifdef IROHA_BYTE_ARCH
     if (iroha_byte_stream(ctx)) {
         return iroha_byte_support(ctx, form);
     }
-#endif
     return IrohaSupports(ctx, form);
 }
 
@@ -1113,14 +1102,12 @@ static Iroha_Error iroha_verify_encoding(const Iroha_Context *ctx, const Iroha_S
         if (!(map->visible & (1u << i))) {
             continue;
         }
-#ifdef IROHA_BYTE_ARCH
         if (map->visible_count > step->count) {
             unsigned id = iroha_shape_id(iroha_shape_offsets(match.form), i);
             if (iroha_binding_slot(iroha_shape_binding(id)) == IROHA_SYM_OPERAND_AAA) {
                 continue;
             }
         }
-#endif
         if (next == step->count ||
             !iroha_same_operand(ctx, &inst, width, step->operands + next, got)) {
             return IROHA_ERROR_OPERAND;
@@ -1166,12 +1153,9 @@ static Iroha_Error iroha_encode_attempt(const Iroha_Context        *ctx,
                                         const Iroha_Encode_Request *request,
                                         Iroha_Opcode_Candidate candidate, Iroha_Template *layout,
                                         Iroha_Encoded *attempt) {
-#ifdef IROHA_BYTE_ARCH
     if (iroha_byte_stream(ctx)) {
         return iroha_encode_bytes(ctx, request, candidate, &layout->operands, attempt);
     }
-#endif
-#ifdef IROHA_WORD_STREAM
     Iroha_Instruction inst = {.form = (uint16_t)candidate.form};
     layout->map            = IrohaMap(&inst, candidate.encoding);
     if (request->space && request->space != layout->map.space) {
@@ -1182,23 +1166,16 @@ static Iroha_Error iroha_encode_attempt(const Iroha_Context        *ctx,
         return IROHA_ERROR_OPERAND;
     }
     return iroha_encode_word(ctx, request, candidate, layout, attempt);
-#else
-    return IROHA_ERROR_MODE;
-#endif
 }
-#ifdef IROHA_WORD_STREAM
 
 static int iroha_has_byte_controls(const Iroha_Fields *fields) {
-#ifdef IROHA_BYTE_ARCH
     if (fields->aaa | fields->z | fields->operand_size | fields->nesting_level) {
         return 1;
     }
-#endif
     enum { first = offsetof(Iroha_Fields, segment_reg) };
     static const unsigned char empty[IROHA_ENCODING_FIELDS - first] = {0};
     return memcmp((const unsigned char *)fields + first, empty, sizeof empty) != 0;
 }
-#endif
 
 static Iroha_Error iroha_encode_builtin(const Iroha_Context        *ctx,
                                         const Iroha_Encode_Request *request, Iroha_Encoded *out) {
@@ -1221,11 +1198,9 @@ static Iroha_Error iroha_encode_builtin(const Iroha_Context        *ctx,
         (ctx->stack_width || step->stack_width != ctx->bitness)) {
         return IROHA_ERROR_MODE;
     }
-#ifdef IROHA_WORD_STREAM
     if (!iroha_byte_stream(ctx) && iroha_has_byte_controls(&step->fields)) {
         return IROHA_ERROR_OPERAND;
     }
-#endif
 
     uint8_t  bytes[2][16];
     unsigned first = 0;

@@ -57,16 +57,6 @@ static unsigned iroha_access_variant(unsigned tests, const Iroha_Fields *fields)
     return iroha_access_variants[iroha_access_bases[tests] + key];
 }
 
-static inline unsigned iroha_op_offset(unsigned i) {
-    unsigned page  = i / 32u;
-    unsigned lane  = i % 32u;
-    unsigned entry = iroha_op_offset_pages[page];
-    unsigned width = entry & 7u;
-    unsigned bit   = (entry >> 15) * 32u + lane * width;
-    unsigned base  = ((entry >> 3) & 4095u) + (lane - 32u) * 1u;
-    return base + iroha_bits_at(iroha_op_offset_packed, bit, width);
-}
-
 static inline unsigned iroha_first_form_delta(unsigned i) {
     unsigned page  = i / 16u;
     unsigned lane  = i % 16u;
@@ -81,20 +71,11 @@ static inline unsigned iroha_first_form(unsigned i) {
     return i + iroha_first_form_delta(IROHA_RANK(first_form_delta, i));
 }
 
-unsigned iroha_op_first(unsigned form) {
-    return form + iroha_op_offset(IROHA_RANK(op_offset, form));
-}
-
 unsigned IrohaEncodingIndex(const Iroha_Instruction *inst) {
     if (!inst) {
         return 0;
     }
-    unsigned id = iroha_encoding_handle(inst->form);
-    if (id >= IROHA_ACTIVE_START || id < IROHA_IFORM_COUNT) {
-        return 0;
-    }
-    unsigned base = iroha_base_form(id);
-    return 1 + id - IROHA_IFORM_COUNT - (iroha_op_first(base) - base);
+    return iroha_form_encoding(inst->form).encoding;
 }
 
 int IrohaBaseForm(const Iroha_Instruction *inst) {
@@ -106,10 +87,6 @@ int IrohaBaseForm(const Iroha_Instruction *inst) {
         return IROHA_IFORM_INVALID;
     }
     return (int)form;
-}
-
-unsigned iroha_header(unsigned form) {
-    return iroha_form_header(IROHA_RANK(form_header, form));
 }
 
 int IrohaSelectForm(int form, unsigned encoding, const Iroha_Fields *fields) {
@@ -367,12 +344,10 @@ int IrohaReadField(const Iroha_Step *step, Iroha_Symbol symbol, uint64_t *value)
         return 0;
     }
 
-#ifdef IROHA_VLEN_FIRST
     if (symbol == IROHA_SYM_VLEN && step->fields.vlen) {
         *value = step->fields.vlen;
         return 1;
     }
-#endif
 
     const Iroha_Instruction *inst     = &step->instruction;
     Iroha_Encoding_Info      encoding = IrohaEncoding(inst, IrohaEncodingIndex(inst));
@@ -461,7 +436,6 @@ static inline unsigned iroha_attributes(unsigned i) {
     return base + iroha_bits_at(iroha_attributes_packed, bit, width);
 }
 
-#define IROHA_FORM_EVENTS 1
 #define IROHA_ATOM_LIMIT 10055u
 #define IROHA_TEST_COUNT 3837u
 
@@ -632,11 +606,9 @@ Iroha_Metadata IrohaMetadata(const Iroha_Instruction *inst) {
     if (field < width && iroha_detail_keys(first + field) == IROHA_ATOM_GROUP) {
         meta.group = iroha_detail_value(group, row, field++);
     }
-#ifdef IROHA_FORM_EVENTS
     if (field < width && iroha_detail_keys(first + field) == IROHA_ATOM_EVENTS) {
         meta.events = iroha_detail_value(group, row, field);
     }
-#endif
     return meta;
 }
 

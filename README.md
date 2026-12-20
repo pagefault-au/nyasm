@@ -37,9 +37,6 @@ cmake --build build
 ./build/examples/info -i 48 01 d8
 ```
 
-In the interactive example, enter `set rax 41`, `set rbx 1`, then `run` to see the sum and flags.
-Use `help` for commands and `quit` to exit.
-
 ## License
 
 The nyasm code and examples are licensed under the [Apache License, Version 2.0](LICENSE).

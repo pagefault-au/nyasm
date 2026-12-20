@@ -138,6 +138,16 @@ Iroha_Error IrohaDecode(const Iroha_Context *ctx, uint32_t ea, const uint8_t *te
                         Iroha_Instruction *out);
 Iroha_Error IrohaDecodeEx(const Iroha_Context *ctx, uint32_t ea, const uint8_t *text, size_t length,
                           Iroha_Instruction *out, Iroha_Decode_Info *info);
+
+/* Decodes consecutive instructions from text into out, up to capacity. *count receives the
+ * number decoded. Instruction i has ea + (offset of instruction i); the bytes consumed are
+ * out[*count - 1].ea + out[*count - 1].size - ea. Returns IROHA_ERROR_NONE when the text is
+ * exhausted or out is full; otherwise the error of the first instruction that failed to
+ * decode, with the instructions before it still valid. */
+Iroha_Error IrohaDecodeStream(const Iroha_Context *ctx, uint32_t ea, const uint8_t *text,
+                              size_t length, Iroha_Instruction *out, size_t capacity,
+                              size_t *count);
+
 Iroha_Step  IrohaDecodedStep(const Iroha_Instruction *inst, const Iroha_Decode_Info *info);
 int         IrohaReadField(const Iroha_Step *step, Iroha_Symbol symbol, uint64_t *value);
 
