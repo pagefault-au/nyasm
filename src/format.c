@@ -1459,6 +1459,7 @@ static void iroha_fmt_prepare(Iroha_Format_State *f, unsigned form, int operand)
         } else if (f->tags & IROHA_FMT_TAG_FAR_XFER) {
             widths = 0;
         }
+        arranged = iroha_fmt_program_at(f, IROHA_FMT_ARRANGED);
     }
     for (unsigned i = 0; i < f->count; ++i) {
         Iroha_Format_Item *item = f->items + i;
@@ -1489,12 +1490,9 @@ static void iroha_fmt_prepare(Iroha_Format_State *f, unsigned form, int operand)
             f->hidden |= 1u << i;
         }
         if (f->dialect->standard) {
-            if (item->role == IROHA_FMT_LANE_INDEX && i && f->items[i - 1].view) {
-                unsigned banks = iroha_fmt_program_at(f, IROHA_FMT_ARRANGED);
-                if (iroha_fmt_term(banks, iroha_role_bank[f->items[i - 1].type])) {
-                    arranged = banks;
-                    iroha_fmt_attach(f, i - 1);
-                }
+            if (item->role == IROHA_FMT_LANE_INDEX && i && f->items[i - 1].view &&
+                iroha_fmt_term(arranged, iroha_role_bank[f->items[i - 1].type])) {
+                iroha_fmt_attach(f, i - 1);
             }
             if (!f->dialect->reverse && iroha_fmt_implicit_vector(id)) {
                 f->hidden |= 1u << i;
