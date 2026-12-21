@@ -264,19 +264,19 @@ enum {
 
 static unsigned iroha_fmt_operand_key(unsigned id) {
     switch (id) {
-    case 2947: return 52;
-    case 1616: return 53;
-    case 2946: return 72;
-    case 4128: return 87;
-    case 1617: return 90;
-    case 1644: return 852;
-    case 1645: return 54;
-    case 4175: return 88;
-    case 1655: return 51;
-    case 1656: return 158;
-    case 4385: return 80;
-    case 4389: return 73;
-    case 4523: return 79;
+    case 2947: return 53;
+    case 1616: return 54;
+    case 2946: return 73;
+    case 4128: return 88;
+    case 1617: return 91;
+    case 1644: return 847;
+    case 1645: return 55;
+    case 4175: return 89;
+    case 1655: return 52;
+    case 1656: return 159;
+    case 4385: return 81;
+    case 4389: return 74;
+    case 4523: return 80;
     }
     return 0;
 }
@@ -416,12 +416,12 @@ static int iroha_fmt_vector_mask(unsigned reg_class) {
 
 static int iroha_fmt_pc(unsigned id) {
     switch (id) {
-    case 713:
-    case 1051:
-    case 1052:
-    case 1053:
-    case 1099:
-    case 13567:
+    case 714:
+    case 1055:
+    case 1056:
+    case 1057:
+    case 1103:
+    case 13571:
         return 1;
     }
     return 0;
@@ -503,8 +503,8 @@ static unsigned iroha_fmt_term(unsigned table, uint64_t value) {
     return iroha_fmt_values[base + slot];
 }
 
-#define IROHA_WORD_END_2 574u
-#define IROHA_WORD_END_3 1268u
+#define IROHA_WORD_END_2 575u
+#define IROHA_WORD_END_3 1273u
 #define IROHA_WORD_LITERALS 128u
 
 static inline unsigned iroha_word_start(unsigned i) {

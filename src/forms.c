@@ -436,8 +436,8 @@ static inline unsigned iroha_attributes(unsigned i) {
     return base + iroha_bits_at(iroha_attributes_packed, bit, width);
 }
 
-#define IROHA_ATOM_LIMIT 10055u
-#define IROHA_TEST_COUNT 3837u
+#define IROHA_ATOM_LIMIT 10060u
+#define IROHA_TEST_COUNT 3844u
 
 static inline unsigned iroha_test_shape(unsigned i) {
     return iroha_test_shape_data[i];

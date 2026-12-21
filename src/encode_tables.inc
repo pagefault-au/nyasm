@@ -7,7 +7,7 @@
 // https://creativecommons.org/licenses/by/4.0/
 
 static const uint16_t iroha_register_starts[] = {
-        1,  1099, 13471, 14763,
+        1,  1103, 13475, 14767,
 };
 
 static const uint8_t iroha_stream_relative[] = {

@@ -1064,18 +1064,18 @@ static unsigned iroha_byte_field_shift(unsigned symbol, unsigned width) {
     uint64_t mask = iroha_low_mask(width);
 #define IROHA_BYTE_FIELD(id, bits, shift) case id: if (mask == (bits)) { return (shift); } break
     switch (symbol) {
-    IROHA_BYTE_FIELD(50, 7u, 4);
-    IROHA_BYTE_FIELD(110, 1u, 16);
-    IROHA_BYTE_FIELD(138, 1u, 12);
-    IROHA_BYTE_FIELD(143, 7u, 13);
-    IROHA_BYTE_FIELD(151, 1u, 11);
-    IROHA_BYTE_FIELD(190, 1u, 17);
-    IROHA_BYTE_FIELD(195, 7u, 21);
-    IROHA_BYTE_FIELD(498, 7u, 1);
-    IROHA_BYTE_FIELD(550, 3u, 7);
-    IROHA_BYTE_FIELD(823, 1u, 20);
-    IROHA_BYTE_FIELD(1658, 1u, 19);
-    IROHA_BYTE_FIELD(1701, 3u, 9);
+    IROHA_BYTE_FIELD(51, 7u, 4);
+    IROHA_BYTE_FIELD(111, 1u, 16);
+    IROHA_BYTE_FIELD(139, 1u, 12);
+    IROHA_BYTE_FIELD(144, 7u, 13);
+    IROHA_BYTE_FIELD(152, 1u, 11);
+    IROHA_BYTE_FIELD(191, 1u, 17);
+    IROHA_BYTE_FIELD(196, 7u, 21);
+    IROHA_BYTE_FIELD(510, 7u, 1);
+    IROHA_BYTE_FIELD(552, 3u, 7);
+    IROHA_BYTE_FIELD(818, 1u, 20);
+    IROHA_BYTE_FIELD(1657, 1u, 19);
+    IROHA_BYTE_FIELD(1700, 3u, 9);
     }
 #undef IROHA_BYTE_FIELD
     return 32;
@@ -2288,7 +2288,7 @@ static IROHA_INLINE unsigned iroha_direct_form(const Iroha_Context *ctx, uint32_
                                                   unsigned *size) {
     switch (ctx->arch) {
     case IROHA_ARM: {
-        if (!(iroha_word_allowed(ctx, 868u))) {
+        if (!(iroha_word_allowed(ctx, 869u))) {
             return 0;
         }
         if (!(((ctx->bitness == 64u) || (ctx->thumb == 0u)) && (ctx->bitness == 64u))) {
@@ -2369,10 +2369,10 @@ static IROHA_INLINE unsigned iroha_direct_form(const Iroha_Context *ctx, uint32_
         if (ctx->custom) {
             return 0;
         }
-        if (!(iroha_word_allowed(ctx, 1412u))) {
+        if (!(iroha_word_allowed(ctx, 1413u))) {
             return 0;
         }
-        if (!(iroha_word_allowed(ctx, 1277u) | iroha_word_allowed(ctx, 1272u))) {
+        if (!(iroha_word_allowed(ctx, 1278u) | iroha_word_allowed(ctx, 1273u))) {
             return 0;
         }
         if ((IROHA_TEST(ctx->present.words, IROHA_FEATURE_RISCV_E) == 1u)) {

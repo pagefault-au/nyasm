@@ -9,18 +9,18 @@
 #include "internal.h"
 
 static const uint32_t iroha_effect_results_bits[] = {
-             0,          0,          0,          0, 3221225472,    7933952,       8576,          0,
+             0,          0,          0,          0, 2147483648,   15867905,      17152,          0,
              0,          0,          0,          0,          0,          0,          0,          0,
              0,          0,          0,          0,          0,          0,          0,          0,
              0,          0,          0,          0,          0,          0,          0,          0,
              0,          0,          0,          0,          0,          0,          0,          0,
              0,          0,          0,          0,          0,          0,          0,          0,
              0,          0,          0,          0,          0,          0,          0,          0,
-             0,      32768,
+             0,      16384,
 };
 
 static const uint8_t iroha_effect_results_rank[] = {
-     0,  0,  0,  0,  0,  2,  8, 11, 11, 11, 11, 11, 11, 11, 11, 11,
+     0,  0,  0,  0,  0,  1,  8, 11, 11, 11, 11, 11, 11, 11, 11, 11,
     11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
     11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
     11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
@@ -56,13 +56,13 @@ static inline unsigned iroha_space_widths(unsigned i) {
 
 static unsigned iroha_word_field_shift(unsigned key) {
     switch (key) {
-    case 3730:
+    case 3729:
         return 12;
-    case 3818:
+    case 3817:
         return 29;
-    case 5382:
+    case 5379:
         return 25;
-    case 5510:
+    case 5507:
         return 26;
     default:
         return 32;
@@ -71,15 +71,15 @@ static unsigned iroha_word_field_shift(unsigned key) {
 
 static unsigned iroha_form_atom(unsigned key) {
     switch (key) {
-    case 2887:
+    case 2885:
         return IROHA_ATOM_CATEGORY;
-    case 2895:
-        return IROHA_ATOM_LOAD;
     case 2893:
+        return IROHA_ATOM_LOAD;
+    case 2891:
         return IROHA_ATOM_STORE;
-    case 2888:
+    case 2886:
         return IROHA_ATOM_FP_LOAD;
-    case 2894:
+    case 2892:
         return IROHA_ATOM_FP_STORE;
     default:
         return 0;
@@ -88,17 +88,17 @@ static unsigned iroha_form_atom(unsigned key) {
 
 static inline int iroha_shape_argument(unsigned routine, unsigned argument) {
     switch ((routine << 8) | argument) {
-    case (697u << 8) | 0u:
+    case (698u << 8) | 0u:
         return 1;
-    case (1039u << 8) | 2u:
+    case (1041u << 8) | 2u:
         return 1;
-    case (4226u << 8) | 0u:
+    case (4252u << 8) | 0u:
         return 1;
-    case (4329u << 8) | 1u:
+    case (4355u << 8) | 1u:
         return 1;
-    case (4365u << 8) | 1u:
+    case (4391u << 8) | 1u:
         return 1;
-    case (4496u << 8) | 0u:
+    case (4522u << 8) | 0u:
         return 1;
     default:
         return 0;
@@ -124,41 +124,37 @@ static const Iroha_Register_Family iroha_register_families[] = {
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
-    { 827,   433, 32},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {5341, 14644,  8},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    { 429,   388, 32},
-    { 430,    54,  8},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {4697, 13535, 32},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {3060,  1391, 16},
+    {2855,  1203, 32},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
+    {3888, 13475, 32},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
-    {3889, 13471, 32},
+    { 495,   497, 32},
+    { 496,   289,  4},
     {   0,     0,  0},
     {   0,     0,  0},
-    { 776,   497, 32},
-    {2663,  1167, 32},
+    { 499,   380,  8},
+    {   0,     0,  0},
+    { 501,   425,  8},
     {   0,     0,  0},
     {   0,     0,  0},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    { 822,   433, 32},
+    {4694, 13539, 32},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    { 431,   388, 32},
+    { 432,    54,  8},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
@@ -166,17 +162,18 @@ static const Iroha_Register_Family iroha_register_families[] = {
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
+    {5338, 14648,  8},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {2657,  1171, 32},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    { 548,    77,  8},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
+    {3058,  1395, 16},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
@@ -186,19 +183,19 @@ static const Iroha_Register_Family iroha_register_families[] = {
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
-    {2857,  1199, 32},
     {   0,     0,  0},
-    {  71,   783,  4},
-    {   0,     0,  0},
-    { 483,   497, 32},
-    { 484,   289,  4},
+    { 778,   497, 32},
     {   0,     0,  0},
     {   0,     0,  0},
-    { 487,   380,  8},
     {   0,     0,  0},
-    { 489,   425,  8},
-    {2048,  1457, 16},
-    {2049,  1100, 32},
+    {   0,     0,  0},
+    {  72,   784,  4},
+    {2048,  1461, 16},
+    {2049,  1104, 32},
+    {   0,     0,  0},
+    { 550,    77,  8},
+    {   0,     0,  0},
+    {   0,     0,  0},
 };
 
 static const Iroha_Tile_File iroha_tile_files[] = {
@@ -211,13 +208,13 @@ static inline unsigned iroha_register_rows(unsigned reg) {
         return 63;
     case 4:
         return 64;
-    case 720:
-        return 8;
     case 721:
         return 8;
-    case 740:
-        return 256;
+    case 722:
+        return 8;
     case 741:
+        return 256;
+    case 742:
         return 256;
     default:
         return 1;
@@ -225,14 +222,14 @@ static inline unsigned iroha_register_rows(unsigned reg) {
 }
 
 static const uint16_t iroha_bank_members[] = {
-     54,  52,  58,  53,  55,  56,  60,  59, 783, 801, 803, 805,
+     54,  52,  58,  53,  55,  56,  60,  59, 784, 802, 804, 806,
 };
 
 static inline unsigned iroha_bank_row(unsigned first, unsigned i) {
     if (first == 54) {
         return iroha_bank_members[0 + i];
     }
-    if (first == 783) {
+    if (first == 784) {
         return iroha_bank_members[8 + i];
     }
     return first + i;
@@ -246,11 +243,12 @@ typedef struct Iroha_System_File {
 } Iroha_System_File;
 
 static const Iroha_System_File iroha_system_files[] = {
-    {3310, 2050,    8, 64},
-    { 941,    0, 1024, 64},
-    {3307, 1024,  512, 64},
-    {3308, 2048,    2, 32},
-    {3309, 1536,  512, 64},
+    {3306, 2048,    2, 32},
+    {3307, 1536,  512, 64},
+    {3308, 2050,    8, 64},
+    {   0,    0,    0,  0},
+    { 940,    0, 1024, 64},
+    {3305, 1024,  512, 64},
 };
 
 static const uint32_t iroha_system_page_bits[] = {
@@ -320,10 +318,10 @@ static const uint16_t iroha_system_register_rank[] = {
 };
 
 static const uint32_t iroha_system_register_values_pages[] = {
-       16102,  1589186,  2113773,  5630665,  7907021, 11392541, 14800797, 18208250, 20829978,
-    23453468, 26519150, 30267053, 33675595, 36466733, 39875630, 43703659, 46587509, 47898777,
-    50259064, 52208622, 55879134, 59627530, 62251917, 65679207, 67515847, 69246638, 72916490,
-    75538809, 77898473, 80259593, 82616186, 85236841, 87596302, 91429974,
+       16166,  1589250,  2113837,  5630729,  7907085, 11392605, 14800861, 18208314, 20830042,
+    23453532, 26519214, 30267117, 33675659, 36466797, 39875694, 43703723, 46587573, 47898841,
+    50259128, 52208686, 55879198, 59627594, 62251981, 65679271, 67515911, 69246702, 72916554,
+    75538873, 77898537, 80259657, 82616250, 85236905, 87596366, 91430038,
 };
 
 static const uint32_t iroha_system_register_values_packed[] = {
