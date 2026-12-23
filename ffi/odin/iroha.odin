@@ -326,6 +326,10 @@ Fields :: struct {
 	branch_hint: u8,
 	no_track: u8,
 	vlen: u32,
+	not_guest: u32,
+	itstate: u32,
+	stage_known: u32,
+	stage_present: u32,
 }
 
 Segment :: struct {
@@ -507,6 +511,12 @@ Metadata :: struct {
 	events: Detail,
 }
 
+Feature_Info :: struct {
+	vendor: Detail,
+	withdrawn: Detail,
+	since: Chip,
+}
+
 Forms :: struct {
 	first: u16,
 	count: u16,
@@ -562,6 +572,7 @@ Context :: struct {
 	known: Features,
 	policies: u32,
 	known_policies: u32,
+	not_guest: c.uint,
 	emulation8080: c.uint,
 	thumb: c.uint,
 	itstate: c.uint,
@@ -716,6 +727,11 @@ foreign lib {
 
 	Item :: proc(id: Detail, index: c.uint) -> Pair ---
 
+	@(link_name = "IrohaFeature")
+	IrohaFeature :: proc(feature: Feature) -> Feature_Info ---
+
+	ChipVendor :: proc(chip: Chip) -> Detail ---
+
 	DetailName :: proc(id: Detail, buffer: [^]c.char, capacity: c.size_t) -> c.size_t ---
 
 	SetChip :: proc(ctx: ^Context, chip: Chip, bitness: c.uint) -> Status ---
@@ -810,6 +826,17 @@ foreign lib {
 	Symbolic :: proc(
 		steps: [^]Step,
 		length: u32,
+		query: ^Query,
+		requested: [^]Location,
+		count: u32,
+		workspace: ^Workspace,
+	) -> Function ---
+
+	Stages :: proc(step: ^Step) -> u32 ---
+
+	SymbolicStage :: proc(
+		step: ^Step,
+		stage: c.uint,
 		query: ^Query,
 		requested: [^]Location,
 		count: u32,

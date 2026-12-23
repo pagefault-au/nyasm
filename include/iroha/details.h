@@ -25,7 +25,8 @@ typedef enum Iroha_Table {
     IROHA_TABLE_CHOICES    = 6,
     IROHA_TABLE_TYPES      = 7,
     IROHA_TABLE_EXCEPTIONS = 8,
-    IROHA_TABLE_COUNT      = 9,
+    IROHA_TABLE_STAGES     = 9,
+    IROHA_TABLE_COUNT      = 10,
 } Iroha_Table;
 
 typedef enum Iroha_Test {
@@ -73,11 +74,19 @@ typedef struct Iroha_Metadata {
     Iroha_Detail events;
 } Iroha_Metadata;
 
+typedef struct Iroha_Feature_Info {
+    Iroha_Detail vendor;
+    Iroha_Detail withdrawn;
+    Iroha_Chip   since;
+} Iroha_Feature_Info;
+
 Iroha_Detail      IrohaPipeline(unsigned arch, Iroha_Table table);
 Iroha_Detail_Info IrohaDetail(Iroha_Detail id);
 Iroha_Detail      IrohaAttributes(const Iroha_Instruction *inst);
 Iroha_Metadata    IrohaMetadata(const Iroha_Instruction *inst);
 Iroha_Pair        IrohaItem(Iroha_Detail id, unsigned index);
+Iroha_Feature_Info IrohaFeature(Iroha_Feature feature);
+Iroha_Detail      IrohaChipVendor(Iroha_Chip chip);
 size_t            IrohaDetailName(Iroha_Detail id, char *buffer, size_t capacity);
 
 #ifdef __cplusplus

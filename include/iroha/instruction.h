@@ -104,6 +104,7 @@ struct Iroha_Context {
     uint32_t           policies;
     uint32_t           known_policies;
 
+    unsigned not_guest;
     unsigned emulation8080;
     unsigned thumb;
     unsigned itstate;
@@ -178,6 +179,11 @@ unsigned          IrohaErrorFlags(unsigned arch, Iroha_Error error);
 Iroha_Function IrohaSymbolic(const Iroha_Step *steps, uint32_t length, const Iroha_Query *query,
                              const Iroha_Location *requested, uint32_t count,
                              const Iroha_Workspace *workspace);
+
+uint32_t       IrohaStages(const Iroha_Step *step);
+Iroha_Function IrohaSymbolicStage(const Iroha_Step *step, unsigned stage, const Iroha_Query *query,
+                                  const Iroha_Location *requested, uint32_t count,
+                                  const Iroha_Workspace *workspace);
 
 #ifdef __cplusplus
 }

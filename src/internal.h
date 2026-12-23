@@ -207,44 +207,44 @@ typedef enum Iroha_Kind {
     IROHA_KIND_OUTLINE     = 12,
 } Iroha_Kind;
 
-#define IROHA_ROUTINE_COUNT 8196u
+#define IROHA_ROUTINE_COUNT 8370u
 #define IROHA_LITERAL_COMPONENTS 4u
 
-IROHA_HIDDEN extern const uint32_t iroha_iform_to_routine_bits[623];
+IROHA_HIDDEN extern const uint32_t iroha_iform_to_routine_bits[624];
 
-IROHA_HIDDEN extern const uint16_t iroha_iform_to_routine_rank[623];
+IROHA_HIDDEN extern const uint16_t iroha_iform_to_routine_rank[624];
 
-IROHA_HIDDEN extern const uint32_t iroha_iform_to_routine_pages[257];
+IROHA_HIDDEN extern const uint32_t iroha_iform_to_routine_pages[251];
 
-IROHA_HIDDEN extern const uint32_t iroha_iform_to_routine_packed[1562];
+IROHA_HIDDEN extern const uint32_t iroha_iform_to_routine_packed[1510];
 
 static inline unsigned iroha_iform_to_routine(unsigned i) {
     unsigned page  = i / 32u;
     unsigned lane  = i % 32u;
     unsigned entry = iroha_iform_to_routine_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 17) * 32u + lane * width;
-    unsigned base  = ((entry >> 4) & 8191u) + (lane - 32u) * 1u;
+    unsigned bit   = (entry >> 18) * 32u + lane * width;
+    unsigned base  = ((entry >> 4) & 16383u) + (lane - 32u) * 1u;
     return base + iroha_bits_at(iroha_iform_to_routine_packed, bit, width);
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_routine_profile_data[2819];
+IROHA_HIDDEN extern const uint32_t iroha_routine_profile_data[2879];
 
 static inline unsigned iroha_routine_profile(unsigned i) {
     return iroha_packed(iroha_routine_profile_data, i, 11u);
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_routine_size_pages[257];
+IROHA_HIDDEN extern const uint32_t iroha_routine_size_pages[262];
 
-IROHA_HIDDEN extern const uint32_t iroha_routine_size_packed[1929];
+IROHA_HIDDEN extern const uint32_t iroha_routine_size_packed[2014];
 
 static inline unsigned iroha_routine_size(unsigned i) {
     unsigned page  = i / 32u;
     unsigned lane  = i % 32u;
     unsigned entry = iroha_routine_size_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 10) * 32u + lane * width;
-    unsigned base  = ((entry >> 4) & 63u);
+    unsigned bit   = (entry >> 9) * 32u + lane * width;
+    unsigned base  = ((entry >> 4) & 31u);
     return base + iroha_bits_at(iroha_routine_size_packed, bit, width);
 }
 
@@ -255,17 +255,17 @@ typedef struct Iroha_Profile {
     uint16_t nodes;
 } Iroha_Profile;
 
-IROHA_HIDDEN extern const Iroha_Profile iroha_profiles[1851];
+IROHA_HIDDEN extern const Iroha_Profile iroha_profiles[2038];
 
-IROHA_HIDDEN extern const uint32_t iroha_ir_alias_bits[257];
+IROHA_HIDDEN extern const uint32_t iroha_ir_alias_bits[262];
 
-IROHA_HIDDEN extern const uint16_t iroha_ir_alias_rank[257];
+IROHA_HIDDEN extern const uint16_t iroha_ir_alias_rank[262];
 
-IROHA_HIDDEN extern const uint16_t iroha_ir_targets[485];
+IROHA_HIDDEN extern const uint16_t iroha_ir_targets[431];
 
-IROHA_HIDDEN extern const uint32_t iroha_ir_start_pages[61];
+IROHA_HIDDEN extern const uint32_t iroha_ir_start_pages[63];
 
-IROHA_HIDDEN extern const uint32_t iroha_ir_start_packed[2798];
+IROHA_HIDDEN extern const uint32_t iroha_ir_start_packed[2910];
 
 static inline unsigned iroha_ir_start(unsigned i) {
     unsigned page  = i / 128u;
@@ -279,7 +279,7 @@ static inline unsigned iroha_ir_start(unsigned i) {
 
 #define IROHA_FRAGMENT_DEPTH 8u
 
-IROHA_HIDDEN extern const uint8_t iroha_ir[205623];
+IROHA_HIDDEN extern const uint8_t iroha_ir[240338];
 
 typedef struct Iroha_Cursor {
     uint32_t at;
@@ -431,12 +431,12 @@ IROHA_HIDDEN extern const uint8_t iroha_access_bases[15];
 
 IROHA_HIDDEN extern const uint8_t iroha_access_variants[43];
 
-#define IROHA_ACTIVE_START 22534u
-#define IROHA_ACTIVE_END 61741u
+#define IROHA_ACTIVE_START 22560u
+#define IROHA_ACTIVE_END 61844u
 
-IROHA_HIDDEN extern const uint32_t iroha_op_offset_at_pages[623];
+IROHA_HIDDEN extern const uint32_t iroha_op_offset_at_pages[624];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_offset_at_packed[799];
+IROHA_HIDDEN extern const uint32_t iroha_op_offset_at_packed[775];
 
 static inline unsigned iroha_op_offset_at(unsigned i) {
     unsigned page  = i / 32u;
@@ -450,7 +450,7 @@ static inline unsigned iroha_op_offset_at(unsigned i) {
 
 IROHA_HIDDEN extern const uint32_t iroha_alternate_forms_pages[163];
 
-IROHA_HIDDEN extern const uint32_t iroha_alternate_forms_packed[393];
+IROHA_HIDDEN extern const uint32_t iroha_alternate_forms_packed[394];
 
 static inline unsigned iroha_alternate_forms(unsigned i) {
     unsigned page  = i / 16u;
@@ -464,7 +464,7 @@ static inline unsigned iroha_alternate_forms(unsigned i) {
 
 IROHA_HIDDEN extern const uint32_t iroha_conditional_forms_pages[351];
 
-IROHA_HIDDEN extern const uint32_t iroha_conditional_forms_packed[420];
+IROHA_HIDDEN extern const uint32_t iroha_conditional_forms_packed[421];
 
 static inline unsigned iroha_conditional_forms(unsigned i) {
     unsigned page  = i / 16u;
@@ -476,33 +476,33 @@ static inline unsigned iroha_conditional_forms(unsigned i) {
     return base + iroha_bits_at(iroha_conditional_forms_packed, bit, width);
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_conditional_bits[705];
+IROHA_HIDDEN extern const uint32_t iroha_conditional_bits[706];
 
-IROHA_HIDDEN extern const uint16_t iroha_conditional_rank[705];
+IROHA_HIDDEN extern const uint16_t iroha_conditional_rank[706];
 
-IROHA_HIDDEN extern const uint16_t iroha_map_lists_starts[288];
+IROHA_HIDDEN extern const uint16_t iroha_map_lists_starts[301];
 
-IROHA_HIDDEN extern const uint8_t iroha_map_lists[457];
+IROHA_HIDDEN extern const uint16_t iroha_map_lists[469];
 
-IROHA_HIDDEN extern const uint16_t iroha_checks_starts[169];
+IROHA_HIDDEN extern const uint16_t iroha_checks_starts[184];
 
-IROHA_HIDDEN extern const uint8_t iroha_checks[322];
+IROHA_HIDDEN extern const uint8_t iroha_checks[363];
 
-IROHA_HIDDEN extern const uint8_t iroha_map_space[242];
+IROHA_HIDDEN extern const uint8_t iroha_map_space[258];
 
-IROHA_HIDDEN extern const uint8_t iroha_map_selector[242];
+IROHA_HIDDEN extern const uint8_t iroha_map_selector[258];
 
-IROHA_HIDDEN extern const uint8_t iroha_map_checks[242];
+IROHA_HIDDEN extern const uint8_t iroha_map_checks[258];
 
-IROHA_HIDDEN extern const uint8_t iroha_reject_arch[177];
+IROHA_HIDDEN extern const uint8_t iroha_reject_arch[193];
 
-IROHA_HIDDEN extern const uint8_t iroha_reject_error[177];
+IROHA_HIDDEN extern const uint8_t iroha_reject_error[193];
 
-IROHA_HIDDEN extern const uint8_t iroha_reject_stage[177];
+IROHA_HIDDEN extern const uint8_t iroha_reject_stage[193];
 
-IROHA_HIDDEN extern const uint8_t iroha_reject_attached[177];
+IROHA_HIDDEN extern const uint8_t iroha_reject_attached[193];
 
-IROHA_HIDDEN extern const uint16_t iroha_reject_guard[177];
+IROHA_HIDDEN extern const uint16_t iroha_reject_guard[193];
 
 IROHA_HIDDEN extern const uint8_t iroha_escape_arch[18];
 
@@ -526,62 +526,62 @@ IROHA_HIDDEN extern const uint16_t iroha_escape_guard[18];
 
 IROHA_HIDDEN extern const uint8_t iroha_error_flags[78];
 
-IROHA_HIDDEN extern const uint32_t iroha_mnemonic_bits[623];
+IROHA_HIDDEN extern const uint32_t iroha_mnemonic_bits[624];
 
-IROHA_HIDDEN extern const uint16_t iroha_mnemonic_rank[623];
+IROHA_HIDDEN extern const uint16_t iroha_mnemonic_rank[624];
 
-IROHA_HIDDEN extern const uint32_t iroha_first_form_delta_bits[236];
+IROHA_HIDDEN extern const uint32_t iroha_first_form_delta_bits[237];
 
-IROHA_HIDDEN extern const uint16_t iroha_first_form_delta_rank[236];
+IROHA_HIDDEN extern const uint16_t iroha_first_form_delta_rank[237];
 
 IROHA_HIDDEN extern const uint32_t iroha_first_form_delta_pages[241];
 
-IROHA_HIDDEN extern const uint32_t iroha_first_form_delta_packed[484];
+IROHA_HIDDEN extern const uint32_t iroha_first_form_delta_packed[486];
 
 #define IROHA_INDEX_CARRY IROHA_REG_ARM_C
 #define IROHA_BYTE_ARCH 0u
 
 enum {
-    IROHA_KEY_ADD_WITH_CARRY = 160,
-    IROHA_KEY_POPPAR         = 4,
-    IROHA_KEY_SRC            = 48,
-    IROHA_KEY_DST            = 49,
-    IROHA_KEY_NF             = 139,
-    IROHA_KEY_SPACE          = 819,
-    IROHA_KEY_CAT            = 1,
-    IROHA_KEY_ADDRESS        = 113,
-    IROHA_KEY_NUMBER         = 161,
-    IROHA_KEY_FAULTS         = 1211,
-    IROHA_KEY_REGISTER       = 1019,
-    IROHA_KEY_POPCNT         = 151,
-    IROHA_KEY_LEADZ          = 5,
-    IROHA_KEY_TRAILZ         = 150,
-    IROHA_KEY_ROL            = 3,
-    IROHA_KEY_ROR            = 2,
-    IROHA_KEY_SAR            = 149,
-    IROHA_KEY_SDIV           = 145,
-    IROHA_KEY_SREM           = 146,
-    IROHA_KEY_UDIV           = 142,
-    IROHA_KEY_UREM           = 143,
-    IROHA_KEY_IANY           = 197,
-    IROHA_KEY_FORMAT         = 551,
-    IROHA_KEY_FEATURE        = 103,
-    IROHA_KEY_SEGMENT        = 112,
-    IROHA_KEY_BASE           = 553,
-    IROHA_KEY_INDEX          = 554,
-    IROHA_KEY_DISP           = 236,
-    IROHA_KEY_SCALE          = 555,
-    IROHA_KEY_MATCH          = 1027,
-    IROHA_KEY_ENCODINGS      = 1026,
-    IROHA_KEY_FP_COMPARE     = 201,
-    IROHA_KEY_FAULT          = 59,
-    IROHA_KEY_TRAP           = 141,
-    IROHA_KEY_OPCODE         = 47,
-    IROHA_KEY_BITNESS        = 108,
-    IROHA_KEY_OPERAND_SIZE   = 809,
-    IROHA_KEY_ADDRESS_SIZE   = 272,
-    IROHA_KEY_LENGTH         = 1143,
-    IROHA_KEY_SME_MAX_SVL    = 1200,
+    IROHA_KEY_ADD_WITH_CARRY = 193,
+    IROHA_KEY_POPPAR         = 3,
+    IROHA_KEY_SRC            = 94,
+    IROHA_KEY_DST            = 95,
+    IROHA_KEY_NF             = 176,
+    IROHA_KEY_SPACE          = 966,
+    IROHA_KEY_CAT            = 8,
+    IROHA_KEY_ADDRESS        = 111,
+    IROHA_KEY_NUMBER         = 194,
+    IROHA_KEY_FAULTS         = 1328,
+    IROHA_KEY_REGISTER       = 1152,
+    IROHA_KEY_POPCNT         = 186,
+    IROHA_KEY_LEADZ          = 4,
+    IROHA_KEY_TRAILZ         = 185,
+    IROHA_KEY_ROL            = 2,
+    IROHA_KEY_ROR            = 1,
+    IROHA_KEY_SAR            = 183,
+    IROHA_KEY_SDIV           = 179,
+    IROHA_KEY_SREM           = 180,
+    IROHA_KEY_UDIV           = 50,
+    IROHA_KEY_UREM           = 47,
+    IROHA_KEY_IANY           = 237,
+    IROHA_KEY_FORMAT         = 225,
+    IROHA_KEY_FEATURE        = 45,
+    IROHA_KEY_SEGMENT        = 85,
+    IROHA_KEY_BASE           = 721,
+    IROHA_KEY_INDEX          = 722,
+    IROHA_KEY_DISP           = 276,
+    IROHA_KEY_SCALE          = 723,
+    IROHA_KEY_MATCH          = 1157,
+    IROHA_KEY_ENCODINGS      = 1156,
+    IROHA_KEY_FP_COMPARE     = 241,
+    IROHA_KEY_FAULT          = 73,
+    IROHA_KEY_TRAP           = 178,
+    IROHA_KEY_OPCODE         = 93,
+    IROHA_KEY_BITNESS        = 153,
+    IROHA_KEY_OPERAND_SIZE   = 955,
+    IROHA_KEY_ADDRESS_SIZE   = 309,
+    IROHA_KEY_LENGTH         = 1265,
+    IROHA_KEY_SME_MAX_SVL    = 1887,
 };
 
 typedef struct Iroha_View {
@@ -593,29 +593,29 @@ typedef struct Iroha_View {
     uint8_t  reg_class;
 } Iroha_View;
 
-IROHA_HIDDEN extern const uint8_t iroha_reg_width[1281];
+IROHA_HIDDEN extern const uint8_t iroha_reg_width[2027];
 
-IROHA_HIDDEN extern const uint8_t iroha_reg_high[1281];
+IROHA_HIDDEN extern const uint8_t iroha_reg_high[2027];
 
-IROHA_HIDDEN extern const uint8_t iroha_reg_offset[1281];
+IROHA_HIDDEN extern const uint16_t iroha_reg_offset[2027];
 
-IROHA_HIDDEN extern const uint8_t iroha_reg_kind[1281];
+IROHA_HIDDEN extern const uint8_t iroha_reg_kind[2027];
 
-IROHA_HIDDEN extern const uint32_t iroha_reg_displacement_bits[41];
+IROHA_HIDDEN extern const uint32_t iroha_reg_displacement_bits[64];
 
-IROHA_HIDDEN extern const uint16_t iroha_reg_displacement_rank[41];
+IROHA_HIDDEN extern const uint16_t iroha_reg_displacement_rank[64];
 
-IROHA_HIDDEN extern const uint32_t iroha_reg_displacement_values_pages[35];
+IROHA_HIDDEN extern const uint32_t iroha_reg_displacement_values_pages[42];
 
-IROHA_HIDDEN extern const uint32_t iroha_reg_displacement_values_packed[70];
+IROHA_HIDDEN extern const uint32_t iroha_reg_displacement_values_packed[283];
 
 static inline unsigned iroha_reg_displacement_values(unsigned i) {
-    unsigned page  = i / 16u;
-    unsigned lane  = i % 16u;
+    unsigned page  = i / 32u;
+    unsigned lane  = i % 32u;
     unsigned entry = iroha_reg_displacement_values_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 12) * 16u + lane * width;
-    unsigned base  = ((entry >> 4) & 255u);
+    unsigned bit   = (entry >> 13) * 32u + lane * width;
+    unsigned base  = ((entry >> 4) & 511u);
     return base + iroha_bits_at(iroha_reg_displacement_values_packed, bit, width);
 }
 
@@ -626,27 +626,27 @@ static inline unsigned iroha_reg_displacement(unsigned i) {
     return iroha_reg_displacement_values(IROHA_RANK(reg_displacement, i));
 }
 
-IROHA_HIDDEN extern const uint8_t iroha_reg_arch[102];
+IROHA_HIDDEN extern const uint8_t iroha_reg_arch[107];
 
-IROHA_HIDDEN extern const uint8_t iroha_reg_flags[102];
+IROHA_HIDDEN extern const uint8_t iroha_reg_flags[107];
 
-IROHA_HIDDEN extern const uint8_t iroha_reg_file[102];
+IROHA_HIDDEN extern const uint8_t iroha_reg_file[107];
 
-IROHA_HIDDEN extern const uint8_t iroha_reg_class[102];
+IROHA_HIDDEN extern const uint8_t iroha_reg_class[107];
 
 IROHA_HIDDEN extern const uint32_t iroha_reg_bits[66];
 
 IROHA_HIDDEN extern const uint32_t iroha_reg_numbers[111];
 
-IROHA_HIDDEN extern const uint16_t iroha_reg_back[209];
+IROHA_HIDDEN extern const uint16_t iroha_reg_back[499];
 
-IROHA_HIDDEN extern const uint16_t iroha_reg_view_data[14767];
+IROHA_HIDDEN extern const uint16_t iroha_reg_view_data[14815];
 
 static inline unsigned iroha_reg_view(unsigned i) {
     return iroha_reg_view_data[i];
 }
 
-IROHA_HIDDEN extern const uint8_t iroha_reg_delta_at_data[14767];
+IROHA_HIDDEN extern const uint8_t iroha_reg_delta_at_data[14815];
 
 static inline unsigned iroha_reg_delta_at(unsigned i) {
     return iroha_reg_delta_at_data[i];
@@ -675,23 +675,23 @@ IROHA_HIDDEN extern const uint8_t iroha_reg_offset_key[97];
 
 IROHA_HIDDEN extern const uint8_t iroha_reg_slot[117];
 
-IROHA_HIDDEN extern const uint16_t iroha_reg_change[204];
+IROHA_HIDDEN extern const uint16_t iroha_reg_change[909];
 
-IROHA_HIDDEN extern const uint32_t iroha_reg_layout_bits[101];
+IROHA_HIDDEN extern const uint32_t iroha_reg_layout_bits[494];
 
-IROHA_HIDDEN extern const uint16_t iroha_reg_layout_rank[101];
+IROHA_HIDDEN extern const uint16_t iroha_reg_layout_rank[494];
 
-IROHA_HIDDEN extern const uint32_t iroha_reg_layout_values_pages[21];
+IROHA_HIDDEN extern const uint32_t iroha_reg_layout_values_pages[32];
 
-IROHA_HIDDEN extern const uint32_t iroha_reg_layout_values_packed[56];
+IROHA_HIDDEN extern const uint32_t iroha_reg_layout_values_packed[167];
 
 static inline unsigned iroha_reg_layout_values(unsigned i) {
-    unsigned page  = i / 16u;
-    unsigned lane  = i % 16u;
+    unsigned page  = i / 32u;
+    unsigned lane  = i % 32u;
     unsigned entry = iroha_reg_layout_values_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 12) * 16u + lane * width;
-    unsigned base  = ((entry >> 4) & 255u) + (lane - 16u) * 1u;
+    unsigned bit   = (entry >> 14) * 32u + lane * width;
+    unsigned base  = ((entry >> 4) & 1023u) + (lane - 32u) * 1u;
     return base + iroha_bits_at(iroha_reg_layout_values_packed, bit, width);
 }
 
@@ -702,17 +702,17 @@ static inline unsigned iroha_reg_layout(unsigned i) {
     return iroha_reg_layout_values(IROHA_RANK(reg_layout, i));
 }
 
-IROHA_HIDDEN extern const uint16_t iroha_reg_family_pages[116];
+IROHA_HIDDEN extern const uint32_t iroha_reg_family_pages[926];
 
-IROHA_HIDDEN extern const uint32_t iroha_reg_family_packed[478];
+IROHA_HIDDEN extern const uint32_t iroha_reg_family_packed[1423];
 
 static inline unsigned iroha_reg_family(unsigned i) {
-    unsigned page  = i / 128u;
-    unsigned lane  = i % 128u;
+    unsigned page  = i / 16u;
+    unsigned lane  = i % 16u;
     unsigned entry = iroha_reg_family_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 4) * 128u + lane * width;
-    unsigned base  = ((entry >> 4) & 0u);
+    unsigned bit   = (entry >> 14) * 16u + lane * width;
+    unsigned base  = ((entry >> 4) & 1023u);
     return base + iroha_bits_at(iroha_reg_family_packed, bit, width);
 }
 
@@ -746,51 +746,51 @@ static inline uint32_t iroha_reg_number(uint32_t reg) {
     return iroha_reg_numbers[iroha_reg_high[i]] | iroha_reg_value(reg);
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_shape_format_pages[87];
+IROHA_HIDDEN extern const uint32_t iroha_shape_format_pages[22];
 
-IROHA_HIDDEN extern const uint32_t iroha_shape_format_packed[1616];
+IROHA_HIDDEN extern const uint32_t iroha_shape_format_packed[1706];
 
 static inline unsigned iroha_shape_format(unsigned i) {
-    unsigned page  = i / 64u;
-    unsigned lane  = i % 64u;
+    unsigned page  = i / 256u;
+    unsigned lane  = i % 256u;
     unsigned entry = iroha_shape_format_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 15) * 64u + lane * width;
-    unsigned base  = ((entry >> 4) & 2047u);
+    unsigned bit   = (entry >> 11) * 256u + lane * width;
+    unsigned base  = ((entry >> 4) & 127u);
     return base + iroha_bits_at(iroha_shape_format_packed, bit, width);
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_shape_binding_pages[87];
+IROHA_HIDDEN extern const uint32_t iroha_shape_binding_pages[44];
 
-IROHA_HIDDEN extern const uint32_t iroha_shape_binding_packed[1284];
+IROHA_HIDDEN extern const uint32_t iroha_shape_binding_packed[1338];
 
 static inline unsigned iroha_shape_binding(unsigned i) {
-    unsigned page  = i / 64u;
-    unsigned lane  = i % 64u;
+    unsigned page  = i / 128u;
+    unsigned lane  = i % 128u;
     unsigned entry = iroha_shape_binding_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 14) * 64u + lane * width;
+    unsigned bit   = (entry >> 14) * 128u + lane * width;
     unsigned base  = ((entry >> 4) & 1023u);
     return base + iroha_bits_at(iroha_shape_binding_packed, bit, width);
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_shape_role_pages[87];
+IROHA_HIDDEN extern const uint16_t iroha_shape_role_pages[22];
 
-IROHA_HIDDEN extern const uint32_t iroha_shape_role_packed[1030];
+IROHA_HIDDEN extern const uint32_t iroha_shape_role_packed[1202];
 
 static inline unsigned iroha_shape_role(unsigned i) {
-    unsigned page  = i / 64u;
-    unsigned lane  = i % 64u;
+    unsigned page  = i / 256u;
+    unsigned lane  = i % 256u;
     unsigned entry = iroha_shape_role_pages[page];
-    unsigned width = entry & 7u;
-    unsigned bit   = (entry >> 10) * 64u + lane * width;
-    unsigned base  = ((entry >> 3) & 127u);
+    unsigned width = entry & 15u;
+    unsigned bit   = (entry >> 8) * 256u + lane * width;
+    unsigned base  = ((entry >> 4) & 15u);
     return base + iroha_bits_at(iroha_shape_role_packed, bit, width);
 }
 
-IROHA_HIDDEN extern const uint16_t iroha_shape_access_pages[87];
+IROHA_HIDDEN extern const uint16_t iroha_shape_access_pages[88];
 
-IROHA_HIDDEN extern const uint32_t iroha_shape_access_packed[592];
+IROHA_HIDDEN extern const uint32_t iroha_shape_access_packed[608];
 
 static inline unsigned iroha_shape_access(unsigned i) {
     unsigned page  = i / 64u;
@@ -843,19 +843,19 @@ typedef uint8_t Iroha_Conversion_Types[8];
 
 IROHA_HIDDEN extern const Iroha_Conversion_Types iroha_conversion_type[22];
 
-IROHA_HIDDEN extern const uint8_t iroha_format_bits[1339];
+IROHA_HIDDEN extern const uint8_t iroha_format_bits[1355];
 
-IROHA_HIDDEN extern const uint16_t iroha_format_stride[1339];
+IROHA_HIDDEN extern const uint16_t iroha_format_stride[1355];
 
-IROHA_HIDDEN extern const uint8_t iroha_format_variants[1339];
+IROHA_HIDDEN extern const uint8_t iroha_format_variants[1355];
 
-IROHA_HIDDEN extern const uint16_t iroha_format_detail[1339];
+IROHA_HIDDEN extern const uint16_t iroha_format_detail[1355];
 
-IROHA_HIDDEN extern const uint8_t iroha_format_pack[1339];
+IROHA_HIDDEN extern const uint8_t iroha_format_pack[1355];
 
-IROHA_HIDDEN extern const uint32_t iroha_format_memory_bits[42];
+IROHA_HIDDEN extern const uint32_t iroha_format_memory_bits[43];
 
-IROHA_HIDDEN extern const uint8_t iroha_format_memory_rank[42];
+IROHA_HIDDEN extern const uint8_t iroha_format_memory_rank[43];
 
 IROHA_HIDDEN extern const uint32_t iroha_format_memory_values_data[13];
 
@@ -890,9 +890,9 @@ IROHA_HIDDEN extern const uint8_t iroha_memory_nontemporal[29];
 
 IROHA_HIDDEN extern const uint8_t iroha_memory_orders[11];
 
-IROHA_HIDDEN extern const uint32_t iroha_binding_reg_bits[28];
+IROHA_HIDDEN extern const uint32_t iroha_binding_reg_bits[29];
 
-IROHA_HIDDEN extern const uint16_t iroha_binding_reg_rank[28];
+IROHA_HIDDEN extern const uint16_t iroha_binding_reg_rank[29];
 
 IROHA_HIDDEN extern const uint32_t iroha_binding_reg_values_pages[17];
 
@@ -903,8 +903,8 @@ static inline unsigned iroha_binding_reg_values(unsigned i) {
     unsigned lane  = i % 16u;
     unsigned entry = iroha_binding_reg_values_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 18) * 16u + lane * width;
-    unsigned base  = ((entry >> 4) & 16383u);
+    unsigned bit   = (entry >> 15) * 16u + lane * width;
+    unsigned base  = ((entry >> 4) & 2047u);
     return base + iroha_bits_at(iroha_binding_reg_values_packed, bit, width);
 }
 
@@ -915,39 +915,47 @@ static inline unsigned iroha_binding_reg(unsigned i) {
     return iroha_binding_reg_values(IROHA_RANK(binding_reg, i));
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_binding_name_bits[28];
+IROHA_HIDDEN extern const uint32_t iroha_binding_name_bits[29];
 
-IROHA_HIDDEN extern const uint16_t iroha_binding_name_rank[28];
+IROHA_HIDDEN extern const uint16_t iroha_binding_name_rank[29];
 
 IROHA_HIDDEN extern const uint32_t iroha_binding_name_values_pages[21];
 
-IROHA_HIDDEN extern const uint32_t iroha_binding_name_values_packed[195];
+IROHA_HIDDEN extern const uint32_t iroha_binding_name_values_packed[217];
 
 static inline unsigned iroha_binding_name_values(unsigned i) {
     unsigned page  = i / 32u;
     unsigned lane  = i % 32u;
     unsigned entry = iroha_binding_name_values_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 10) * 32u + lane * width;
-    unsigned base  = ((entry >> 4) & 63u);
+    unsigned bit   = (entry >> 11) * 32u + lane * width;
+    unsigned base  = ((entry >> 4) & 127u);
     return base + iroha_bits_at(iroha_binding_name_values_packed, bit, width);
 }
 
 static inline unsigned iroha_binding_name(unsigned i) {
     if (!IROHA_HAS(binding_name, i)) {
-        return 55u;
+        return 100u;
     }
     return iroha_binding_name_values(IROHA_RANK(binding_name, i));
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_binding_slot_bits[28];
+IROHA_HIDDEN extern const uint32_t iroha_binding_slot_bits[29];
 
-IROHA_HIDDEN extern const uint8_t iroha_binding_slot_rank[28];
+IROHA_HIDDEN extern const uint8_t iroha_binding_slot_rank[29];
 
-IROHA_HIDDEN extern const uint32_t iroha_binding_slot_values_data[47];
+IROHA_HIDDEN extern const uint32_t iroha_binding_slot_values_pages[2];
+
+IROHA_HIDDEN extern const uint32_t iroha_binding_slot_values_packed[46];
 
 static inline unsigned iroha_binding_slot_values(unsigned i) {
-    return iroha_packed(iroha_binding_slot_values_data, i, 11u);
+    unsigned page  = i / 128u;
+    unsigned lane  = i % 128u;
+    unsigned entry = iroha_binding_slot_values_pages[page];
+    unsigned width = entry & 15u;
+    unsigned bit   = (entry >> 16) * 128u + lane * width;
+    unsigned base  = ((entry >> 4) & 4095u);
+    return base + iroha_bits_at(iroha_binding_slot_values_packed, bit, width);
 }
 
 static inline unsigned iroha_binding_slot(unsigned i) {
@@ -957,21 +965,21 @@ static inline unsigned iroha_binding_slot(unsigned i) {
     return iroha_binding_slot_values(IROHA_RANK(binding_slot, i));
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_binding_source_bits[28];
+IROHA_HIDDEN extern const uint32_t iroha_binding_source_bits[29];
 
-IROHA_HIDDEN extern const uint16_t iroha_binding_source_rank[28];
+IROHA_HIDDEN extern const uint16_t iroha_binding_source_rank[29];
 
-IROHA_HIDDEN extern const uint32_t iroha_binding_source_values_pages[21];
+IROHA_HIDDEN extern const uint32_t iroha_binding_source_values_pages[43];
 
-IROHA_HIDDEN extern const uint32_t iroha_binding_source_values_packed[140];
+IROHA_HIDDEN extern const uint32_t iroha_binding_source_values_packed[125];
 
 static inline unsigned iroha_binding_source_values(unsigned i) {
-    unsigned page  = i / 32u;
-    unsigned lane  = i % 32u;
+    unsigned page  = i / 16u;
+    unsigned lane  = i % 16u;
     unsigned entry = iroha_binding_source_values_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 13) * 32u + lane * width;
-    unsigned base  = ((entry >> 4) & 511u);
+    unsigned bit   = (entry >> 13) * 16u + lane * width;
+    unsigned base  = ((entry >> 4) & 511u) + (lane - 16u) * 1u;
     return base + iroha_bits_at(iroha_binding_source_values_packed, bit, width);
 }
 
@@ -982,65 +990,89 @@ static inline unsigned iroha_binding_source(unsigned i) {
     return iroha_binding_source_values(IROHA_RANK(binding_source, i));
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_role_flags[120];
+IROHA_HIDDEN extern const uint32_t iroha_role_flags[146];
 
-IROHA_HIDDEN extern const uint8_t iroha_role_class[120];
+IROHA_HIDDEN extern const uint8_t iroha_role_class[146];
 
-IROHA_HIDDEN extern const uint8_t iroha_role_kind[120];
+IROHA_HIDDEN extern const uint8_t iroha_role_kind[146];
 
-IROHA_HIDDEN extern const uint8_t iroha_role_bank[120];
+IROHA_HIDDEN extern const uint8_t iroha_role_bank[146];
 
-IROHA_HIDDEN extern const uint32_t iroha_role_count[120];
+IROHA_HIDDEN extern const uint32_t iroha_role_count[146];
 
-IROHA_HIDDEN extern const uint16_t iroha_role_upper_bits[120];
+IROHA_HIDDEN extern const uint16_t iroha_role_upper_bits[146];
 
-IROHA_HIDDEN extern const uint8_t iroha_header_operands[747];
+IROHA_HIDDEN extern const uint8_t iroha_role_upper[146];
 
-IROHA_HIDDEN extern const uint8_t iroha_header_facts[747];
+IROHA_HIDDEN extern const uint8_t iroha_role_at[146];
 
-IROHA_HIDDEN extern const uint16_t iroha_header_layout[747];
+IROHA_HIDDEN extern const uint8_t iroha_role_touch[146];
 
-IROHA_HIDDEN extern const uint8_t iroha_header_tests[747];
+IROHA_HIDDEN extern const uint8_t iroha_role_inset[146];
 
-IROHA_HIDDEN extern const uint8_t iroha_header_arch[747];
+IROHA_HIDDEN extern const uint8_t iroha_header_operands[837];
 
-IROHA_HIDDEN extern const uint16_t iroha_header_visible[747];
+IROHA_HIDDEN extern const uint8_t iroha_header_facts[837];
 
-IROHA_HIDDEN extern const uint8_t iroha_header_broadcast_from_data[747];
+IROHA_HIDDEN extern const uint16_t iroha_header_layout[837];
+
+IROHA_HIDDEN extern const uint8_t iroha_header_tests[837];
+
+IROHA_HIDDEN extern const uint8_t iroha_header_arch[837];
+
+IROHA_HIDDEN extern const uint16_t iroha_header_visible[837];
+
+IROHA_HIDDEN extern const uint32_t iroha_header_stages[837];
+
+IROHA_HIDDEN extern const uint8_t iroha_header_broadcast_from_data[837];
 
 static inline unsigned iroha_header_broadcast_from(unsigned i) {
     return iroha_header_broadcast_from_data[i];
 }
 
+IROHA_HIDDEN extern const uint8_t iroha_first_stage[3];
+
+IROHA_HIDDEN extern const uint16_t iroha_form_value_form[290];
+
+IROHA_HIDDEN extern const uint16_t iroha_form_value_name[290];
+
+IROHA_HIDDEN extern const uint8_t iroha_form_value_value[290];
+
+IROHA_HIDDEN extern const uint16_t iroha_stages[28];
+
+IROHA_HIDDEN extern const uint8_t iroha_stage_starts[29];
+
+IROHA_HIDDEN extern const uint16_t iroha_stage_symbols[5];
+
 IROHA_HIDDEN extern const uint8_t iroha_accesses[216];
 
-IROHA_HIDDEN extern const uint32_t iroha_state_views_bits[173];
+IROHA_HIDDEN extern const uint32_t iroha_state_views_bits[206];
 
-IROHA_HIDDEN extern const uint16_t iroha_state_views_rank[173];
+IROHA_HIDDEN extern const uint16_t iroha_state_views_rank[206];
 
-IROHA_HIDDEN extern const uint16_t iroha_state_views_data[1693];
+IROHA_HIDDEN extern const uint16_t iroha_state_views_data[1985];
 
-IROHA_HIDDEN extern const uint32_t iroha_field_widths_bits[173];
+IROHA_HIDDEN extern const uint32_t iroha_field_widths_bits[206];
 
-IROHA_HIDDEN extern const uint8_t iroha_field_widths_rank[173];
+IROHA_HIDDEN extern const uint8_t iroha_field_widths_rank[206];
 
 IROHA_HIDDEN extern const uint16_t iroha_field_widths_pages[23];
 
-IROHA_HIDDEN extern const uint32_t iroha_field_widths_packed[28];
+IROHA_HIDDEN extern const uint32_t iroha_field_widths_packed[30];
 
-IROHA_HIDDEN extern const uint16_t iroha_form_header_at_data[19932];
+IROHA_HIDDEN extern const uint16_t iroha_form_header_at_data[19963];
 
 static inline unsigned iroha_form_header_at(unsigned i) {
     return iroha_form_header_at_data[i];
 }
 
-IROHA_HIDDEN extern const uint16_t iroha_operand_shape_data[25248];
+IROHA_HIDDEN extern const uint16_t iroha_operand_shape_data[25179];
 
 static inline unsigned iroha_operand_shape(unsigned i) {
     return iroha_operand_shape_data[i];
 }
 
-IROHA_HIDDEN extern const uint16_t iroha_shape_offsets_data[19932];
+IROHA_HIDDEN extern const uint16_t iroha_shape_offsets_data[19963];
 
 static inline unsigned iroha_shape_offsets(unsigned i) {
     return iroha_shape_offsets_data[i];
@@ -1178,6 +1210,8 @@ enum {
     IROHA_MASK_CONTROL      = 1 << 4,
 };
 
+enum { IROHA_UPPER_ZERO = 1, IROHA_UPPER_OPERAND = 2 };
+
 typedef struct Iroha_Shape {
     uint32_t bits;
     uint32_t stride;
@@ -1188,11 +1222,15 @@ typedef struct Iroha_Shape {
     uint32_t slot;
     uint32_t variants;
     uint32_t pack;
+    uint16_t upper;
+    uint16_t at;
+    uint16_t touch;
+    uint16_t inset;
 } Iroha_Shape;
 
-IROHA_HIDDEN extern const uint32_t iroha_space_widths_bits[257];
+IROHA_HIDDEN extern const uint32_t iroha_space_widths_bits[262];
 
-IROHA_HIDDEN extern const uint8_t iroha_space_widths_rank[257];
+IROHA_HIDDEN extern const uint8_t iroha_space_widths_rank[262];
 
 IROHA_HIDDEN extern const uint8_t iroha_space_widths_data[12];
 
@@ -1224,6 +1262,7 @@ typedef struct Iroha_Slot {
     uint8_t  global;
     uint8_t  owned;
     uint16_t chunks;
+    uint32_t unused;
 } Iroha_Slot;
 
 typedef struct Iroha_Term {
@@ -1272,11 +1311,14 @@ typedef struct Iroha_Builder {
     uint32_t           effects;
     uint32_t           last_effect;
     uint32_t           last_store;
+    uint32_t           fresh;
     uint32_t           regions;
     uint32_t           iteration;
     uint32_t           stateful;
     uint32_t           operands;
     uint32_t           facts;
+    uint32_t           stages;
+    uint32_t           stage;
     uint32_t           hash_mask;
     uint16_t           positions[IROHA_GLOBAL_MAX];
     uint16_t           integers[64 + 1];
@@ -1309,47 +1351,51 @@ IROHA_HIDDEN unsigned iroha_math_op(uint64_t key);
 IROHA_HIDDEN void iroha_word_shape_size(const Iroha_Builder *b, unsigned base, unsigned index,
                                   Iroha_Shape *shape);
 
-IROHA_HIDDEN extern const uint16_t iroha_profile_blocks_data[5668];
+IROHA_HIDDEN uint32_t iroha_scale_views(Iroha_Builder *b, const Iroha_Operand_View *const *views,
+                                  Iroha_Operand_View *sized, uint32_t vl);
+
+IROHA_HIDDEN extern const uint16_t iroha_profile_blocks_data[5780];
 
 static inline unsigned iroha_profile_blocks(unsigned i) {
     return iroha_profile_blocks_data[i];
 }
 
-IROHA_HIDDEN extern const uint16_t iroha_form_profiles_data[4983];
+IROHA_HIDDEN extern const uint16_t iroha_form_profiles_data[4991];
 
 static inline unsigned iroha_form_profiles(unsigned i) {
     return iroha_form_profiles_data[i];
 }
 
-#define IROHA_WORD_FORM_START 10620u
+#define IROHA_WORD_FORM_START 10625u
 
-IROHA_HIDDEN extern const uint32_t iroha_word_support_data[183];
+IROHA_HIDDEN extern const uint32_t iroha_word_support_data[184];
 
 static inline unsigned iroha_word_support(unsigned i) {
     return iroha_packed(iroha_word_support_data, i, 5u);
 }
 
-IROHA_HIDDEN extern const uint8_t iroha_word_support_modes[24];
+IROHA_HIDDEN extern const uint8_t iroha_word_support_modes[27];
 
-IROHA_HIDDEN extern const uint16_t iroha_word_support_first[24];
+IROHA_HIDDEN extern const uint16_t iroha_word_support_first[27];
 
-IROHA_HIDDEN extern const uint16_t iroha_word_support_second[24];
+IROHA_HIDDEN extern const uint16_t iroha_word_support_second[27];
 
-IROHA_HIDDEN extern const uint16_t iroha_word_support_third[24];
+IROHA_HIDDEN extern const uint16_t iroha_word_support_third[27];
 
-IROHA_HIDDEN extern const uint8_t iroha_byte_support_profiles[381];
+IROHA_HIDDEN extern const uint8_t iroha_byte_support_profiles[382];
 
-IROHA_HIDDEN extern const uint64_t iroha_byte_support_masks[44];
+IROHA_HIDDEN extern const uint64_t iroha_byte_support_masks[38];
 
 static inline uint64_t iroha_byte_features(const uint64_t *words) {
     uint64_t bits = 0;
     bits |= words[0] & UINT64_C(2319353808095805440);
     bits |= words[1] & UINT64_C(2756796);
-    bits |= words[3] & UINT64_C(575559172096);
-    bits |= words[4] & UINT64_C(4913442586624);
-    bits |= words[10] & UINT64_C(82463372083200);
-    bits |= words[11] & UINT64_C(576460752303423488);
-    bits |= words[23] & UINT64_C(411041792);
+    bits |= words[3] & UINT64_C(566969237504);
+    bits |= words[4] & UINT64_C(4398046511104);
+    bits |= words[6] & UINT64_C(8796093022208);
+    bits |= words[10] & UINT64_C(316659348799488);
+    bits |= words[11] & UINT64_C(4611686018427387904);
+    bits |= words[23] & UINT64_C(420906795008);
     return bits;
 }
 
@@ -1357,11 +1403,12 @@ static inline uint64_t iroha_byte_missing(const Iroha_Context *ctx) {
     uint64_t bits = 0;
     bits |= ctx->known.words[0] & ~ctx->present.words[0] & UINT64_C(2319353808095805440);
     bits |= ctx->known.words[1] & ~ctx->present.words[1] & UINT64_C(2756796);
-    bits |= ctx->known.words[3] & ~ctx->present.words[3] & UINT64_C(575559172096);
-    bits |= ctx->known.words[4] & ~ctx->present.words[4] & UINT64_C(4913442586624);
-    bits |= ctx->known.words[10] & ~ctx->present.words[10] & UINT64_C(82463372083200);
-    bits |= ctx->known.words[11] & ~ctx->present.words[11] & UINT64_C(576460752303423488);
-    bits |= ctx->known.words[23] & ~ctx->present.words[23] & UINT64_C(411041792);
+    bits |= ctx->known.words[3] & ~ctx->present.words[3] & UINT64_C(566969237504);
+    bits |= ctx->known.words[4] & ~ctx->present.words[4] & UINT64_C(4398046511104);
+    bits |= ctx->known.words[6] & ~ctx->present.words[6] & UINT64_C(8796093022208);
+    bits |= ctx->known.words[10] & ~ctx->present.words[10] & UINT64_C(316659348799488);
+    bits |= ctx->known.words[11] & ~ctx->present.words[11] & UINT64_C(4611686018427387904);
+    bits |= ctx->known.words[23] & ~ctx->present.words[23] & UINT64_C(420906795008);
     return bits;
 }
 
@@ -1372,14 +1419,16 @@ static inline unsigned iroha_bitness_mask(unsigned bitness) {
     return bitness >> 4;
 }
 
-#define IROHA_BYTE_FIRST 0u
-#define IROHA_BYTE_COUNT 12776u
+IROHA_HIDDEN Iroha_Truth iroha_supports(const Iroha_Context *ctx, int iform);
 
-IROHA_HIDDEN extern const uint16_t iroha_op_low[771];
+#define IROHA_BYTE_FIRST 0u
+#define IROHA_BYTE_COUNT 12779u
+
+IROHA_HIDDEN extern const uint16_t iroha_op_low[772];
 
 IROHA_HIDDEN extern const uint32_t iroha_op_low_id_pages[153];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_low_id_packed[2254];
+IROHA_HIDDEN extern const uint32_t iroha_op_low_id_packed[2248];
 
 static inline unsigned iroha_op_low_id(unsigned i) {
     unsigned page  = i / 64u;
@@ -1393,9 +1442,9 @@ static inline unsigned iroha_op_low_id(unsigned i) {
 
 IROHA_HIDDEN extern const uint16_t iroha_op_high[1874];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_high_id_pages[305];
+IROHA_HIDDEN extern const uint32_t iroha_op_high_id_pages[306];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_high_id_packed[2349];
+IROHA_HIDDEN extern const uint32_t iroha_op_high_id_packed[2362];
 
 static inline unsigned iroha_op_high_id(unsigned i) {
     unsigned page  = i / 32u;
@@ -1407,13 +1456,13 @@ static inline unsigned iroha_op_high_id(unsigned i) {
     return base + iroha_bits_at(iroha_op_high_id_packed, bit, width);
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_op_word_id_bits[305];
+IROHA_HIDDEN extern const uint32_t iroha_op_word_id_bits[306];
 
-IROHA_HIDDEN extern const uint16_t iroha_op_word_id_rank[305];
+IROHA_HIDDEN extern const uint16_t iroha_op_word_id_rank[306];
 
 IROHA_HIDDEN extern const uint32_t iroha_op_word_id_pages[178];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_word_id_packed[1040];
+IROHA_HIDDEN extern const uint32_t iroha_op_word_id_packed[1036];
 
 static inline unsigned iroha_op_word_id(unsigned i) {
     unsigned page  = i / 32u;
@@ -1435,19 +1484,19 @@ static inline unsigned iroha_op_byte(unsigned i) {
     return iroha_op_byte_data[i];
 }
 
-IROHA_HIDDEN extern const uint16_t iroha_op_byte_id_data[12776];
+IROHA_HIDDEN extern const uint16_t iroha_op_byte_id_data[12779];
 
 static inline unsigned iroha_op_byte_id(unsigned i) {
     return iroha_op_byte_id_data[i];
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_op_desc_guard_pages[174];
+IROHA_HIDDEN extern const uint32_t iroha_op_desc_guard_pages[175];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_desc_guard_packed[1814];
+IROHA_HIDDEN extern const uint32_t iroha_op_desc_guard_packed[1833];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_desc_shape_pages[174];
+IROHA_HIDDEN extern const uint32_t iroha_op_desc_shape_pages[175];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_desc_shape_packed[1203];
+IROHA_HIDDEN extern const uint32_t iroha_op_desc_shape_packed[1196];
 
 static inline unsigned iroha_op_desc_shape(unsigned i) {
     unsigned page  = i / 32u;
@@ -1463,17 +1512,17 @@ IROHA_HIDDEN extern const uint32_t iroha_op_shape_mask_bits[49];
 
 IROHA_HIDDEN extern const uint16_t iroha_op_shape_mask_rank[49];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_shape_mask_values_pages[32];
+IROHA_HIDDEN extern const uint32_t iroha_op_shape_mask_values_pages[63];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_shape_mask_values_packed[213];
+IROHA_HIDDEN extern const uint32_t iroha_op_shape_mask_values_packed[185];
 
 static inline unsigned iroha_op_shape_mask_values(unsigned i) {
-    unsigned page  = i / 32u;
-    unsigned lane  = i % 32u;
+    unsigned page  = i / 16u;
+    unsigned lane  = i % 16u;
     unsigned entry = iroha_op_shape_mask_values_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 14) * 32u + lane * width;
-    unsigned base  = ((entry >> 4) & 1023u);
+    unsigned bit   = (entry >> 14) * 16u + lane * width;
+    unsigned base  = ((entry >> 4) & 1023u) + (lane - 16u) * 1u;
     return base + iroha_bits_at(iroha_op_shape_mask_values_packed, bit, width);
 }
 
@@ -1538,17 +1587,17 @@ IROHA_HIDDEN extern const uint32_t iroha_op_shape_attributes_bits[49];
 
 IROHA_HIDDEN extern const uint16_t iroha_op_shape_attributes_rank[49];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_shape_attributes_values_pages[10];
+IROHA_HIDDEN extern const uint32_t iroha_op_shape_attributes_values_pages[19];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_shape_attributes_values_packed[198];
+IROHA_HIDDEN extern const uint32_t iroha_op_shape_attributes_values_packed[193];
 
 static inline unsigned iroha_op_shape_attributes_values(unsigned i) {
-    unsigned page  = i / 64u;
-    unsigned lane  = i % 64u;
+    unsigned page  = i / 32u;
+    unsigned lane  = i % 32u;
     unsigned entry = iroha_op_shape_attributes_values_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 20) * 64u + lane * width;
-    unsigned base  = ((entry >> 4) & 65535u) + (lane - 64u) * 1u;
+    unsigned bit   = (entry >> 20) * 32u + lane * width;
+    unsigned base  = ((entry >> 4) & 65535u);
     return base + iroha_bits_at(iroha_op_shape_attributes_values_packed, bit, width);
 }
 
@@ -1559,25 +1608,25 @@ static inline unsigned iroha_op_shape_attributes(unsigned i) {
     return iroha_op_shape_attributes_values(IROHA_RANK(op_shape_attributes, i));
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_op_masks[591];
+IROHA_HIDDEN extern const uint32_t iroha_op_masks[590];
 
 IROHA_HIDDEN extern const uint64_t iroha_op_preferred[63];
 
-IROHA_HIDDEN extern const uint16_t iroha_op_layout[928];
+IROHA_HIDDEN extern const uint16_t iroha_op_layout[929];
 
 IROHA_HIDDEN extern const uint32_t iroha_op_slices_pages[62];
 
 IROHA_HIDDEN extern const uint32_t iroha_op_slices_packed[942];
 
-IROHA_HIDDEN extern const uint16_t iroha_op_slice_field[754];
+IROHA_HIDDEN extern const uint16_t iroha_op_slice_field[755];
 
-IROHA_HIDDEN extern const uint16_t iroha_op_slice_bits[754];
+IROHA_HIDDEN extern const uint16_t iroha_op_slice_bits[755];
 
-IROHA_HIDDEN extern const uint16_t iroha_op_slice_symbol[754];
+IROHA_HIDDEN extern const uint16_t iroha_op_slice_symbol[755];
 
 IROHA_HIDDEN extern const uint32_t iroha_op_form_pages[705];
 
-IROHA_HIDDEN extern const uint32_t iroha_op_form_packed[1017];
+IROHA_HIDDEN extern const uint32_t iroha_op_form_packed[1018];
 
 static inline unsigned iroha_op_form(unsigned i) {
     unsigned page  = i / 32u;
@@ -1597,21 +1646,21 @@ IROHA_HIDDEN extern const uint32_t iroha_op_bucket_bits[313];
 
 IROHA_HIDDEN extern const uint16_t iroha_op_bucket_rank[313];
 
-#define IROHA_CANDIDATE_COUNT 19985u
+#define IROHA_CANDIDATE_COUNT 20063u
 
-IROHA_HIDDEN extern const uint32_t iroha_op_slots[6750];
+IROHA_HIDDEN extern const uint32_t iroha_op_slots[6760];
 
-#define IROHA_WORD_REFERENCE_START 8595u
+#define IROHA_WORD_REFERENCE_START 8600u
 
-IROHA_HIDDEN extern const uint16_t iroha_op_delta_at_data[8595];
+IROHA_HIDDEN extern const uint16_t iroha_op_delta_at_data[8600];
 
 static inline unsigned iroha_op_delta_at(unsigned i) {
     return iroha_op_delta_at_data[i];
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_word_reference_pages[178];
+IROHA_HIDDEN extern const uint32_t iroha_word_reference_pages[180];
 
-IROHA_HIDDEN extern const uint32_t iroha_word_reference_packed[3792];
+IROHA_HIDDEN extern const uint32_t iroha_word_reference_packed[3838];
 
 static inline unsigned iroha_word_reference(unsigned i) {
     unsigned page  = i / 64u;
@@ -1704,13 +1753,13 @@ enum {
     IROHA_FMT_TAG_HLE_REL_ABLE    = 128,
 };
 
-IROHA_HIDDEN extern const uint32_t iroha_syntax_ends_bits[623];
+IROHA_HIDDEN extern const uint32_t iroha_syntax_ends_bits[624];
 
-IROHA_HIDDEN extern const uint16_t iroha_syntax_ends_rank[623];
+IROHA_HIDDEN extern const uint16_t iroha_syntax_ends_rank[624];
 
-IROHA_HIDDEN extern const uint32_t iroha_syntax_tags_bits[168];
+IROHA_HIDDEN extern const uint32_t iroha_syntax_tags_bits[184];
 
-IROHA_HIDDEN extern const uint16_t iroha_syntax_tags_rank[168];
+IROHA_HIDDEN extern const uint16_t iroha_syntax_tags_rank[184];
 
 IROHA_HIDDEN extern const uint16_t iroha_syntax_tags_values_pages[37];
 
@@ -1812,6 +1861,7 @@ typedef struct Iroha_Byte_State {
     unsigned ds2_prefix;
     unsigned ds3_prefix;
     unsigned iram_prefix;
+    unsigned ac_exempt;
     unsigned bitness;
     unsigned operand_size;
     unsigned address_size;
@@ -1826,6 +1876,7 @@ typedef struct Iroha_Byte_State {
     unsigned nec_v55;
     unsigned altmovcr8;
     unsigned modrm_reg_partial;
+    unsigned scaled_base;
     union {
         Iroha_Byte_Layout_Row layout;
         struct {
@@ -1935,17 +1986,17 @@ static inline uint64_t iroha_byte_signed(uint64_t value, unsigned bits) {
 
 #define IROHA_BYTE_SHAPE_START 0u
 
-IROHA_HIDDEN extern const uint16_t iroha_byte_shape_data[2853];
+IROHA_HIDDEN extern const uint16_t iroha_byte_shape_data[2854];
 
 static inline unsigned iroha_byte_shape(unsigned i) {
     return iroha_byte_shape_data[i];
 }
 
-IROHA_HIDDEN extern const Iroha_Byte_Layout iroha_byte_layouts[160];
+IROHA_HIDDEN extern const Iroha_Byte_Layout iroha_byte_layouts[161];
 
-IROHA_HIDDEN extern const Iroha_Byte_Operand iroha_byte_descriptors[549];
+IROHA_HIDDEN extern const Iroha_Byte_Operand iroha_byte_descriptors[551];
 
-IROHA_HIDDEN extern const uint8_t iroha_byte_choices[297];
+IROHA_HIDDEN extern const uint8_t iroha_byte_choices[298];
 
 IROHA_HIDDEN extern const uint16_t iroha_byte_registers_starts[22];
 
@@ -2045,7 +2096,7 @@ static inline unsigned iroha_byte_operand_size(const Iroha_Context *ctx,
 #define IROHA_BYTE_DESCRIPTOR_START 0u
 #define IROHA_BYTE_VALUE_BITS 9u
 
-IROHA_HIDDEN extern const uint32_t iroha_byte_rule_data[4176];
+IROHA_HIDDEN extern const uint32_t iroha_byte_rule_data[4194];
 
 static inline unsigned iroha_byte_rule(unsigned i) {
     return iroha_byte_rule_data[i];
@@ -2053,14 +2104,14 @@ static inline unsigned iroha_byte_rule(unsigned i) {
 
 IROHA_HIDDEN extern const uint32_t iroha_byte_pattern_value[435];
 
-IROHA_HIDDEN extern const uint16_t iroha_byte_plan_group[785];
+IROHA_HIDDEN extern const uint16_t iroha_byte_plan_group[787];
 
-IROHA_HIDDEN extern const uint8_t iroha_byte_plan_layout[785];
+IROHA_HIDDEN extern const uint8_t iroha_byte_plan_layout[787];
 
 static inline unsigned iroha_byte_candidate_address(const Iroha_Byte_State *state,
                                                      unsigned form, unsigned encoding);
 
-IROHA_HIDDEN extern const Iroha_Byte_Layout_Row iroha_layout_rows[154];
+IROHA_HIDDEN extern const Iroha_Byte_Layout_Row iroha_layout_rows[153];
 
 static inline void iroha_byte_layout_fields(Iroha_Byte_State *state, unsigned layout) {
     state->layout = iroha_layout_rows[layout];
@@ -2110,18 +2161,20 @@ static inline Iroha_Truth iroha_byte_support_mask(const Iroha_Context *ctx, unsi
 
 static inline Iroha_Truth iroha_byte_support(const Iroha_Context *ctx, unsigned form) {
     if (ctx->bitness != 64) {
-        return IrohaSupports(ctx, (int)form);
+        return iroha_supports(ctx, (int)form);
     }
     unsigned block   = iroha_form_profiles(form >> 2);
     unsigned profile = iroha_profile_blocks(block * 4 + (form & 3u));
     unsigned index   = iroha_byte_support_profiles[profile];
     if (!index) {
-        return IrohaSupports(ctx, (int)form);
+        return iroha_supports(ctx, (int)form);
     }
     return iroha_byte_support_mask(ctx, index);
 }
 
-IROHA_HIDDEN extern const uint8_t iroha_preset_width[271];
+IROHA_HIDDEN int iroha_byte_encodable(const Iroha_Context *ctx, unsigned form);
+
+IROHA_HIDDEN extern const uint8_t iroha_preset_width[276];
 
 IROHA_HIDDEN extern const uint8_t iroha_preset_modes[19];
 
@@ -2172,7 +2225,7 @@ static inline unsigned iroha_byte_address_size(const Iroha_Byte_State *state,
     return iroha_byte_addresses_2[(mode) * 2 + state->asz];
 }
 
-IROHA_HIDDEN extern const uint8_t iroha_stream_layout_at_data[12776];
+IROHA_HIDDEN extern const uint8_t iroha_stream_layout_at_data[12779];
 
 static inline unsigned iroha_stream_layout_at(unsigned i) {
     return iroha_stream_layout_at_data[i];
@@ -2213,13 +2266,13 @@ static inline uint64_t iroha_byte_target(uint64_t next, const Iroha_Operand_View
     return target;
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_offset_bits[305];
+IROHA_HIDDEN extern const uint32_t iroha_wo_offset_bits[306];
 
-IROHA_HIDDEN extern const uint16_t iroha_wo_offset_rank[305];
+IROHA_HIDDEN extern const uint16_t iroha_wo_offset_rank[306];
 
 IROHA_HIDDEN extern const uint32_t iroha_wo_offset_pages[195];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_offset_packed[1580];
+IROHA_HIDDEN extern const uint32_t iroha_wo_offset_packed[1591];
 
 static inline unsigned iroha_wo_offset(unsigned i) {
     unsigned page  = i / 32u;
@@ -2233,7 +2286,7 @@ static inline unsigned iroha_wo_offset(unsigned i) {
 
 IROHA_HIDDEN extern const uint32_t iroha_wo_layout_pages[93];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_layout_packed[1610];
+IROHA_HIDDEN extern const uint32_t iroha_wo_layout_packed[1602];
 
 static inline unsigned iroha_wo_layout(unsigned i) {
     unsigned page  = i / 64u;
@@ -2288,9 +2341,9 @@ IROHA_HIDDEN extern const uint32_t iroha_wo_refs_bits[36];
 
 IROHA_HIDDEN extern const uint8_t iroha_wo_refs_rank[36];
 
-IROHA_HIDDEN extern const uint16_t iroha_wo_refs_values_pages[17];
+IROHA_HIDDEN extern const uint16_t iroha_wo_refs_values_pages[18];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_refs_values_packed[30];
+IROHA_HIDDEN extern const uint32_t iroha_wo_refs_values_packed[29];
 
 static inline unsigned iroha_wo_refs_values(unsigned i) {
     unsigned page  = i / 8u;
@@ -2313,7 +2366,7 @@ IROHA_HIDDEN extern const uint32_t iroha_wo_scale_bits[36];
 
 IROHA_HIDDEN extern const uint8_t iroha_wo_scale_rank[36];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_scale_values_data[8];
+IROHA_HIDDEN extern const uint32_t iroha_wo_scale_values_data[9];
 
 static inline unsigned iroha_wo_scale_values(unsigned i) {
     return iroha_packed(iroha_wo_scale_values_data, i, 10u);
@@ -2355,10 +2408,18 @@ IROHA_HIDDEN extern const uint32_t iroha_wo_raw_bits[36];
 
 IROHA_HIDDEN extern const uint8_t iroha_wo_raw_rank[36];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_raw_values_data[10];
+IROHA_HIDDEN extern const uint32_t iroha_wo_raw_values_pages[2];
+
+IROHA_HIDDEN extern const uint32_t iroha_wo_raw_values_packed[8];
 
 static inline unsigned iroha_wo_raw_values(unsigned i) {
-    return iroha_packed(iroha_wo_raw_values_data, i, 9u);
+    unsigned page  = i / 16u;
+    unsigned lane  = i % 16u;
+    unsigned entry = iroha_wo_raw_values_pages[page];
+    unsigned width = entry & 15u;
+    unsigned bit   = (entry >> 14) * 16u + lane * width;
+    unsigned base  = ((entry >> 4) & 1023u) + (lane - 16u) * 2u;
+    return base + iroha_bits_at(iroha_wo_raw_values_packed, bit, width);
 }
 
 static inline unsigned iroha_wo_raw(unsigned i) {
@@ -2399,7 +2460,7 @@ IROHA_HIDDEN extern const uint16_t iroha_wo_stride_rank[36];
 
 IROHA_HIDDEN extern const uint32_t iroha_wo_stride_values_pages[21];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_stride_values_packed[70];
+IROHA_HIDDEN extern const uint32_t iroha_wo_stride_values_packed[71];
 
 static inline unsigned iroha_wo_stride_values(unsigned i) {
     unsigned page  = i / 16u;
@@ -2422,7 +2483,7 @@ IROHA_HIDDEN extern const uint32_t iroha_wo_vector_bits[36];
 
 IROHA_HIDDEN extern const uint8_t iroha_wo_vector_rank[36];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_vector_values_pages[15];
+IROHA_HIDDEN extern const uint32_t iroha_wo_vector_values_pages[16];
 
 IROHA_HIDDEN extern const uint32_t iroha_wo_vector_values_packed[18];
 
@@ -2447,16 +2508,16 @@ IROHA_HIDDEN extern const uint32_t iroha_wo_file_bits[36];
 
 IROHA_HIDDEN extern const uint16_t iroha_wo_file_rank[36];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_file_values_pages[38];
+IROHA_HIDDEN extern const uint32_t iroha_wo_file_values_pages[19];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_file_values_packed[95];
+IROHA_HIDDEN extern const uint32_t iroha_wo_file_values_packed[117];
 
 static inline unsigned iroha_wo_file_values(unsigned i) {
-    unsigned page  = i / 16u;
-    unsigned lane  = i % 16u;
+    unsigned page  = i / 32u;
+    unsigned lane  = i % 32u;
     unsigned entry = iroha_wo_file_values_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 14) * 16u + lane * width;
+    unsigned bit   = (entry >> 14) * 32u + lane * width;
     unsigned base  = ((entry >> 4) & 1023u);
     return base + iroha_bits_at(iroha_wo_file_values_packed, bit, width);
 }
@@ -2470,7 +2531,7 @@ static inline unsigned iroha_wo_file(unsigned i) {
 
 IROHA_HIDDEN extern const uint8_t iroha_wo_memory_pages[36];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_memory_packed[24];
+IROHA_HIDDEN extern const uint32_t iroha_wo_memory_packed[25];
 
 static inline unsigned iroha_wo_memory(unsigned i) {
     unsigned page  = i / 32u;
@@ -2486,18 +2547,10 @@ IROHA_HIDDEN extern const uint32_t iroha_wo_group_bits[36];
 
 IROHA_HIDDEN extern const uint8_t iroha_wo_group_rank[36];
 
-IROHA_HIDDEN extern const uint16_t iroha_wo_group_values_pages[5];
-
-IROHA_HIDDEN extern const uint32_t iroha_wo_group_values_packed[20];
+IROHA_HIDDEN extern const uint32_t iroha_wo_group_values_data[27];
 
 static inline unsigned iroha_wo_group_values(unsigned i) {
-    unsigned page  = i / 16u;
-    unsigned lane  = i % 16u;
-    unsigned entry = iroha_wo_group_values_pages[page];
-    unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 11) * 16u + lane * width;
-    unsigned base  = ((entry >> 4) & 127u);
-    return base + iroha_bits_at(iroha_wo_group_values_packed, bit, width);
+    return iroha_packed(iroha_wo_group_values_data, i, 10u);
 }
 
 static inline unsigned iroha_wo_group(unsigned i) {
@@ -2507,7 +2560,7 @@ static inline unsigned iroha_wo_group(unsigned i) {
     return iroha_wo_group_values(IROHA_RANK(wo_group, i));
 }
 
-IROHA_HIDDEN extern const uint16_t iroha_wo_step_bits[36];
+IROHA_HIDDEN extern const uint32_t iroha_wo_step_bits[36];
 
 IROHA_HIDDEN extern const uint8_t iroha_wo_step_rank[36];
 
@@ -2528,7 +2581,7 @@ IROHA_HIDDEN extern const uint32_t iroha_wo_shift_bits[36];
 
 IROHA_HIDDEN extern const uint8_t iroha_wo_shift_rank[36];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_shift_values_data[5];
+IROHA_HIDDEN extern const uint32_t iroha_wo_shift_values_data[6];
 
 static inline unsigned iroha_wo_shift_values(unsigned i) {
     return iroha_packed(iroha_wo_shift_values_data, i, 9u);
@@ -2545,7 +2598,7 @@ IROHA_HIDDEN extern const uint32_t iroha_wo_kind_bits[36];
 
 IROHA_HIDDEN extern const uint8_t iroha_wo_kind_rank[36];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_kind_values_data[2];
+IROHA_HIDDEN extern const uint32_t iroha_wo_kind_values_data[3];
 
 static inline unsigned iroha_wo_kind_values(unsigned i) {
     return iroha_packed(iroha_wo_kind_values_data, i, 9u);
@@ -2583,11 +2636,11 @@ static inline unsigned iroha_wo_subtract(unsigned i) {
     return iroha_wo_subtract_values(IROHA_RANK(wo_subtract, i));
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_mask[835];
+IROHA_HIDDEN extern const uint32_t iroha_wo_mask[851];
 
-IROHA_HIDDEN extern const uint16_t iroha_wo_cuts_starts[414];
+IROHA_HIDDEN extern const uint16_t iroha_wo_cuts_starts[415];
 
-IROHA_HIDDEN extern const uint16_t iroha_wo_cuts[762];
+IROHA_HIDDEN extern const uint16_t iroha_wo_cuts[764];
 
 IROHA_HIDDEN extern const uint16_t iroha_wo_lut[3586];
 
@@ -2628,7 +2681,7 @@ IROHA_HIDDEN extern const uint16_t iroha_wo_registers_rank[203];
 
 IROHA_HIDDEN extern const uint32_t iroha_wo_registers_values_pages[167];
 
-IROHA_HIDDEN extern const uint32_t iroha_wo_registers_values_packed[642];
+IROHA_HIDDEN extern const uint32_t iroha_wo_registers_values_packed[637];
 
 static inline unsigned iroha_wo_registers_values(unsigned i) {
     unsigned page  = i / 16u;
@@ -2864,7 +2917,7 @@ static inline int iroha_wo_encode_simd(uint64_t value, unsigned modes, unsigned 
     return 0;
 }
 
-IROHA_HIDDEN extern const uint16_t iroha_wo_table_start[146];
+IROHA_HIDDEN extern const uint16_t iroha_wo_table_start[147];
 
 static inline uint64_t iroha_wo_cut(unsigned cut, uint64_t word) {
     uint64_t mask = UINT32_MAX >> (31u - (cut >> 11));
@@ -2894,6 +2947,9 @@ IROHA_HIDDEN int iroha_word_scatter(const Iroha_Context *ctx, unsigned expr, uin
 
 IROHA_HIDDEN Iroha_Error iroha_word_operands(const Iroha_Context *ctx, unsigned form, unsigned slot,
                                        uint64_t word, Iroha_Decode_Info *info);
+
+IROHA_HIDDEN uint32_t iroha_scale_views(Iroha_Builder *b, const Iroha_Operand_View *const *views,
+                                  Iroha_Operand_View *sized, uint32_t vl);
 
 static inline unsigned iroha_word_store(Iroha_Space space, uint32_t word, uint8_t *bytes) {
     switch (space) {
@@ -2936,19 +2992,19 @@ static inline unsigned iroha_word_store(Iroha_Space space, uint32_t word, uint8_
 
 #define IROHA_WORD_MAX_CHECKS 14u
 
-IROHA_HIDDEN extern const uint32_t iroha_word_selector_masks[217];
+IROHA_HIDDEN extern const uint32_t iroha_word_selector_masks[224];
 
-IROHA_HIDDEN extern const uint8_t iroha_word_selector[569];
+IROHA_HIDDEN extern const uint8_t iroha_word_selector[589];
 
 IROHA_HIDDEN uint32_t iroha_word_inputs_value(unsigned program, const Iroha_Fields *fields);
 
-IROHA_HIDDEN extern const uint32_t iroha_word_program_bits[305];
+IROHA_HIDDEN extern const uint32_t iroha_word_program_bits[306];
 
-IROHA_HIDDEN extern const uint16_t iroha_word_program_rank[305];
+IROHA_HIDDEN extern const uint16_t iroha_word_program_rank[306];
 
-IROHA_HIDDEN extern const uint32_t iroha_word_program_pages[70];
+IROHA_HIDDEN extern const uint32_t iroha_word_program_pages[71];
 
-IROHA_HIDDEN extern const uint32_t iroha_word_program_packed[828];
+IROHA_HIDDEN extern const uint32_t iroha_word_program_packed[846];
 
 static inline unsigned iroha_word_program(unsigned i) {
     unsigned page  = i / 64u;
@@ -2972,7 +3028,7 @@ static inline int iroha_word_allowed(const Iroha_Context *ctx, unsigned bit) {
 static inline int iroha_word_supported(const Iroha_Context *ctx, unsigned form) {
     unsigned rule = iroha_word_support((form - IROHA_WORD_FORM_START) >> 3);
     if (!rule) {
-        return IrohaSupports(ctx, (int)form) != IROHA_NO;
+        return iroha_supports(ctx, (int)form) != IROHA_NO;
     }
     unsigned modes = iroha_word_support_modes[rule];
     if (!(modes & iroha_bitness_mask(ctx->bitness))) {
@@ -3001,9 +3057,9 @@ IROHA_HIDDEN unsigned iroha_fmt_hle(unsigned tags, unsigned rep);
 enum {
     IROHA_FMT_REP_F2      = 3,
     IROHA_FMT_SHIFT_TABLE = 26,
-    IROHA_FMT_ROR         = 1196,
-    IROHA_FMT_RRX         = 1200,
-    IROHA_FMT_UXTX        = 1204,
+    IROHA_FMT_ROR         = 2820,
+    IROHA_FMT_RRX         = 2824,
+    IROHA_FMT_UXTX        = 2828,
 };
 
 typedef struct Iroha_Format_Dialect {
@@ -3018,15 +3074,29 @@ typedef struct Iroha_Format_Dialect {
     uint8_t  spelling;
 } Iroha_Format_Dialect;
 
-IROHA_HIDDEN extern const uint16_t iroha_detail_roots[27];
+IROHA_HIDDEN extern const uint16_t iroha_detail_roots[30];
 
-IROHA_HIDDEN extern const uint32_t iroha_attributes_bits[623];
+IROHA_HIDDEN extern const uint32_t iroha_attributes_bits[624];
 
-IROHA_HIDDEN extern const uint16_t iroha_attributes_rank[623];
+IROHA_HIDDEN extern const uint16_t iroha_attributes_rank[624];
 
-IROHA_HIDDEN extern const uint32_t iroha_attributes_pages[319];
+IROHA_HIDDEN extern const uint32_t iroha_attributes_pages[325];
 
-IROHA_HIDDEN extern const uint32_t iroha_attributes_packed[2096];
+IROHA_HIDDEN extern const uint32_t iroha_attributes_packed[2107];
+
+IROHA_HIDDEN extern const uint16_t iroha_feature_info_pages[12];
+
+IROHA_HIDDEN extern const uint32_t iroha_feature_info_packed[210];
+
+IROHA_HIDDEN extern const uint16_t iroha_feature_row_vendor[46];
+
+IROHA_HIDDEN extern const uint16_t iroha_feature_row_withdrawn[46];
+
+IROHA_HIDDEN extern const uint16_t iroha_feature_row_since[46];
+
+IROHA_HIDDEN extern const uint32_t iroha_chip_vendor_pages[68];
+
+IROHA_HIDDEN extern const uint32_t iroha_chip_vendor_packed[68];
 
 enum {
     IROHA_NUMBER_START = 4,
@@ -3037,76 +3107,76 @@ enum {
 
 IROHA_HIDDEN extern const uint32_t iroha_detail_numbers[544];
 
-#define IROHA_SYNTAX_TEXT_START 9338u
-#define IROHA_SYNTAX_TEXT_COUNT 2953u
+#define IROHA_SYNTAX_TEXT_START 9486u
+#define IROHA_SYNTAX_TEXT_COUNT 3185u
 
-IROHA_HIDDEN extern const uint8_t iroha_test_shape_data[3844];
+IROHA_HIDDEN extern const uint8_t iroha_test_shape_data[4297];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_op[131];
+IROHA_HIDDEN extern const uint16_t iroha_test_op[143];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_x[131];
+IROHA_HIDDEN extern const uint16_t iroha_test_x[143];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_y[131];
+IROHA_HIDDEN extern const uint16_t iroha_test_y[143];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_z[131];
+IROHA_HIDDEN extern const uint16_t iroha_test_z[143];
 
-IROHA_HIDDEN extern const uint8_t iroha_test_relative[131];
+IROHA_HIDDEN extern const uint8_t iroha_test_relative[143];
 
-IROHA_HIDDEN extern const uint32_t iroha_test_x_extra_bits[121];
+IROHA_HIDDEN extern const uint32_t iroha_test_x_extra_bits[135];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_x_extra_rank[121];
+IROHA_HIDDEN extern const uint16_t iroha_test_x_extra_rank[135];
 
-IROHA_HIDDEN extern const uint32_t iroha_test_x_extra_data[970];
+IROHA_HIDDEN extern const uint32_t iroha_test_x_extra_data[1067];
 
-IROHA_HIDDEN extern const uint32_t iroha_test_y_extra_bits[121];
+IROHA_HIDDEN extern const uint32_t iroha_test_y_extra_bits[135];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_y_extra_rank[121];
+IROHA_HIDDEN extern const uint16_t iroha_test_y_extra_rank[135];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_y_extra_data[1110];
+IROHA_HIDDEN extern const uint16_t iroha_test_y_extra_data[1248];
 
-IROHA_HIDDEN extern const uint32_t iroha_detail_keys_pages[175];
+IROHA_HIDDEN extern const uint32_t iroha_detail_keys_pages[186];
 
-IROHA_HIDDEN extern const uint32_t iroha_detail_keys_packed[1536];
+IROHA_HIDDEN extern const uint32_t iroha_detail_keys_packed[1645];
 
-IROHA_HIDDEN extern const uint32_t iroha_detail_keys_start_pages[34];
+IROHA_HIDDEN extern const uint32_t iroha_detail_keys_start_pages[36];
 
-IROHA_HIDDEN extern const uint32_t iroha_detail_keys_start_packed[99];
+IROHA_HIDDEN extern const uint32_t iroha_detail_keys_start_packed[104];
 
-IROHA_HIDDEN extern const uint16_t iroha_page_group_pages[12];
+IROHA_HIDDEN extern const uint32_t iroha_page_group_pages[25];
 
-IROHA_HIDDEN extern const uint32_t iroha_page_group_packed[434];
+IROHA_HIDDEN extern const uint32_t iroha_page_group_packed[450];
 
-IROHA_HIDDEN extern const uint16_t iroha_page_row_pages[47];
+IROHA_HIDDEN extern const uint16_t iroha_page_row_pages[49];
 
-IROHA_HIDDEN extern const uint32_t iroha_page_row_packed[245];
+IROHA_HIDDEN extern const uint32_t iroha_page_row_packed[264];
 
-IROHA_HIDDEN extern const uint32_t iroha_group_schema_pages[38];
+IROHA_HIDDEN extern const uint32_t iroha_group_schema_pages[40];
 
-IROHA_HIDDEN extern const uint32_t iroha_group_schema_packed[88];
+IROHA_HIDDEN extern const uint32_t iroha_group_schema_packed[98];
 
-IROHA_HIDDEN extern const uint16_t iroha_group_width_pages[38];
+IROHA_HIDDEN extern const uint16_t iroha_group_width_pages[40];
 
-IROHA_HIDDEN extern const uint32_t iroha_group_width_packed[104];
+IROHA_HIDDEN extern const uint32_t iroha_group_width_packed[110];
 
-IROHA_HIDDEN extern const uint16_t iroha_group_rows_pages[38];
+IROHA_HIDDEN extern const uint16_t iroha_group_rows_pages[40];
 
-IROHA_HIDDEN extern const uint32_t iroha_group_rows_packed[126];
+IROHA_HIDDEN extern const uint32_t iroha_group_rows_packed[133];
 
-IROHA_HIDDEN extern const uint32_t iroha_group_first_pages[38];
+IROHA_HIDDEN extern const uint32_t iroha_group_first_pages[40];
 
-IROHA_HIDDEN extern const uint32_t iroha_group_first_packed[88];
+IROHA_HIDDEN extern const uint32_t iroha_group_first_packed[91];
 
-IROHA_HIDDEN extern const uint16_t iroha_column_base[1119];
+IROHA_HIDDEN extern const uint16_t iroha_column_base[1165];
 
-IROHA_HIDDEN extern const uint32_t iroha_column_layout[1119];
+IROHA_HIDDEN extern const uint32_t iroha_column_layout[1165];
 
-IROHA_HIDDEN extern const uint32_t iroha_record_runs_bits[1990];
+IROHA_HIDDEN extern const uint32_t iroha_record_runs_bits[2098];
 
-IROHA_HIDDEN extern const uint32_t iroha_record_runs_rank_data[1183];
+IROHA_HIDDEN extern const uint32_t iroha_record_runs_rank_data[1247];
 
-IROHA_HIDDEN extern const uint16_t iroha_record_values[4819];
+IROHA_HIDDEN extern const uint16_t iroha_record_values[4908];
 
-IROHA_HIDDEN extern const uint32_t iroha_record_bits[12808];
+IROHA_HIDDEN extern const uint32_t iroha_record_bits[13890];
 
 IROHA_HIDDEN int iroha_mode(const Iroha_Context *ctx);
 

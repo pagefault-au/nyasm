@@ -27,6 +27,7 @@ typedef enum Iroha_Status {
     IROHA_LIMIT             = 6,
     IROHA_PARTIAL           = 7,
     IROHA_NO_EXIT           = 8,
+    IROHA_UNASSIGNED        = 9,
 } Iroha_Status;
 
 enum { IROHA_UNSIZED = 255 };

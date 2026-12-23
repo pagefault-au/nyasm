@@ -75,6 +75,10 @@ typedef struct Iroha_Fields {
     uint8_t  branch_hint;
     uint8_t  no_track;
     uint32_t vlen;
+    uint32_t not_guest;
+    uint32_t itstate;
+    uint32_t stage_known;
+    uint32_t stage_present;
 } Iroha_Fields;
 
 typedef enum Iroha_Segment_Kind {

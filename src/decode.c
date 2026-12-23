@@ -388,13 +388,13 @@ void iroha_byte_shape_size(const Iroha_Builder *b, unsigned index, Iroha_Shape *
 
 static inline int iroha_byte_unsupported(const Iroha_Context *ctx, unsigned form) {
     if (ctx->bitness != 64) {
-        return IrohaSupports(ctx, (int)form) == IROHA_NO;
+        return iroha_supports(ctx, (int)form) == IROHA_NO;
     }
     unsigned block   = iroha_form_profiles(form >> 2);
     unsigned profile = iroha_profile_blocks(block * 4 + (form & 3u));
     unsigned index   = iroha_byte_support_profiles[profile];
     if (!index) {
-        return IrohaSupports(ctx, (int)form) == IROHA_NO;
+        return iroha_supports(ctx, (int)form) == IROHA_NO;
     }
     uint64_t missing = iroha_byte_missing(ctx);
     return (missing & iroha_byte_support_masks[index * 2]) &&
@@ -580,6 +580,60 @@ static inline Iroha_Error iroha_byte_select(const Iroha_Context *ctx, Iroha_Byte
         remaining = iroha_byte_filter(filter - 1, key);
     }
     return iroha_byte_match(ctx, state, match, list, key, UINT32_MAX, remaining);
+}
+
+int iroha_byte_encodable(const Iroha_Context *ctx, unsigned form) {
+    Iroha_Instruction inst    = {.form = (uint16_t)form};
+    unsigned          count   = IrohaMap(&inst, 0).encodings;
+    uint32_t          settled = (iroha_byte_settled(ctx) & ~(1u << 30)) | 1u << 31;
+    Iroha_Context     branch  = *ctx;
+    if (!(settled & IROHA_X86_POLICY_NEAR_BRANCH_66_MASK)) {
+        branch.known_policies |= IROHA_X86_POLICY_NEAR_BRANCH_66_MASK;
+        branch.policies |= IROHA_X86_POLICY_NEAR_BRANCH_66_MASK;
+    }
+    for (unsigned i = 0; i < count; ++i) {
+        unsigned rule    = iroha_byte_descriptor(form, i);
+        unsigned plan    = iroha_byte_plan(rule);
+        unsigned group   = iroha_byte_plan_group[plan];
+        uint32_t mask    = iroha_byte_pattern_mask[iroha_byte_plan_mask[plan]] & IROHA_BYTE_CONTEXT_KEY;
+        unsigned space   = IrohaMap(&inst, i).space;
+        unsigned choices = 32;
+        if (space == IROHA_SPACE_X86_LEGACY && ctx->bitness != 64) {
+            choices = 8;
+            settled |= 1u << 30;
+        } else {
+            settled &= ~(1u << 30);
+        }
+        Iroha_Opcode_Candidate candidate = {.form = (uint16_t)form, .encoding = (uint16_t)i};
+        for (unsigned bits = 0; bits < choices; ++bits) {
+            Iroha_Byte_State state = {0};
+            iroha_byte_layout_fields(&state, iroha_byte_plan_layout[plan]);
+            state.space   = space;
+            state.bitness = ctx->bitness;
+            state.osz     = (bits >> 1) & 1u;
+            state.asz     = (bits >> 2) & 1u;
+            state.w       = (bits >> 3) & 1u;
+            state.rex2    = bits >> 4;
+            if ((iroha_byte_key(&state) ^ iroha_byte_expected(rule)) & mask) {
+                continue;
+            }
+            const Iroha_Context *view = bits & 1u ? &branch : ctx;
+            unsigned             j    = iroha_byte_checks_starts[group];
+            unsigned             end  = iroha_byte_checks_starts[group + 1];
+            for (; j < end; ++j) {
+                unsigned check    = iroha_byte_checks[j];
+                uint32_t policies = iroha_byte_context_checks[check];
+                if (policies && !(policies & ~settled) &&
+                    iroha_byte_check(view, &state, check, candidate)) {
+                    break;
+                }
+            }
+            if (j == end) {
+                return 1;
+            }
+        }
+    }
+    return !count;
 }
 
 static inline int iroha_byte_take_modrm(Iroha_Byte_State *state, Iroha_Byte_Cursor *cursor,
@@ -1230,8 +1284,8 @@ static inline unsigned iroha_byte_fill_kind(const Iroha_Context *ctx, const uint
         return IROHA_BYTE_FILL_NONE;
     }
     unsigned fill = iroha_byte_operand_plan(form) >> 4;
-    if (!fill) {
-        return fill;
+    if (!fill || iroha_byte_scaled_base(ctx)) {
+        return IROHA_BYTE_FILL_NONE;
     }
     if (fill >= IROHA_BYTE_FILL_VECTOR) {
         if (text[0] == 0x62) {
@@ -1778,6 +1832,9 @@ Iroha_Error iroha_word_operands(const Iroha_Context *ctx, unsigned form, unsigne
         } else if (!bits && stride && (flags & IROHA_VECTOR_OP)) {
             view->width = stride;
             view->lanes = iroha_width_lanes[iroha_format_variants[iroha_shape_format(operand)]];
+        } else if (stride > 64 && bits == stride && (flags & IROHA_VECTOR_OP)) {
+            view->width = stride;
+            view->lanes = 1;
         } else if (stride && stride <= 64 && bits > stride && !(bits % stride)) {
             view->width = stride;
             view->lanes = bits / stride;
@@ -1826,6 +1883,31 @@ Iroha_Error iroha_word_operands(const Iroha_Context *ctx, unsigned form, unsigne
         }
     }
     return IROHA_ERROR_NONE;
+}
+
+uint32_t iroha_scale_views(Iroha_Builder *b, const Iroha_Operand_View *const *views,
+                                  Iroha_Operand_View *sized, uint32_t vl) {
+    const Iroha_Step *step = b->decoded;
+    unsigned          form = iroha_base_form(b->form);
+    unsigned          slot = iroha_word_slot(iroha_op_first(form) + IrohaEncodingIndex(&step->instruction));
+    Iroha_Context     ctx  = {.arch = b->arch, .bitness = step->fields.bitness, .vl = vl};
+    Iroha_Decode_Info info = {0};
+    if (!vl || !ctx.bitness || iroha_word_operands(&ctx, form, slot, step->fields.word, &info)) {
+        return IROHA_PARTIAL;
+    }
+    for (unsigned i = 0; i < b->operands; ++i) {
+        if (!views[i]) {
+            continue;
+        }
+        if (info.operands[i].lanes > IROHA_MAX_LANES) {
+            return IROHA_LIMIT;
+        }
+        sized[i]       = *views[i];
+        sized[i].width = info.operands[i].width;
+        sized[i].lanes = info.operands[i].lanes;
+        b->views[i]    = sized + i;
+    }
+    return IROHA_OK;
 }
 
 Iroha_Error iroha_decode_word(const Iroha_Context *ctx, const uint8_t *text, size_t length,
@@ -2005,7 +2087,7 @@ static Iroha_Error iroha_custom_decode(const Iroha_Context *ctx, uint32_t ea, co
         return IROHA_ERROR_TRUNCATED;
     }
 
-    if (IrohaSupports(ctx, match->form) == IROHA_NO) {
+    if (iroha_supports(ctx, match->form) == IROHA_NO) {
         return IROHA_ERROR_FEATURE;
     }
 
@@ -2079,6 +2161,7 @@ static Iroha_Error iroha_decode_full(const Iroha_Context *ctx, uint32_t ea, cons
                 }
             }
             if (!error) {
+                info->fields.not_guest = ctx->not_guest;
                 iroha_byte_store(text, ea, out, seed);
                 return IROHA_ERROR_NONE;
             }
@@ -2130,6 +2213,13 @@ static Iroha_Error iroha_decode_full(const Iroha_Context *ctx, uint32_t ea, cons
             info->stack_width = iroha_stack_width(ctx);
         }
         info->fields = match.fields;
+        info->fields.not_guest = ctx->not_guest;
+        info->fields.itstate = ctx->itstate;
+        for (unsigned i = 0; i < IROHA_COUNT(iroha_stage_features); ++i) {
+            unsigned bit = iroha_stage_features[i];
+            info->fields.stage_known |= (uint32_t)(IROHA_TEST(ctx->known.words, bit) != 0) << i;
+            info->fields.stage_present |= (uint32_t)(IROHA_TEST(ctx->present.words, bit) != 0) << i;
+        }
         if (ctx->arch == IROHA_RISCV &&
             iroha_in_range(ctx->chip, IROHA_VLEN_FIRST, IROHA_VLEN_COUNT)) {
             info->fields.vlen = iroha_chip_vlen(ctx->chip - IROHA_VLEN_FIRST);

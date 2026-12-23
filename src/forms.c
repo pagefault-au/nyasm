@@ -436,8 +436,28 @@ static inline unsigned iroha_attributes(unsigned i) {
     return base + iroha_bits_at(iroha_attributes_packed, bit, width);
 }
 
-#define IROHA_ATOM_LIMIT 10060u
-#define IROHA_TEST_COUNT 3844u
+static inline unsigned iroha_feature_info(unsigned i) {
+    unsigned page  = i / 128u;
+    unsigned lane  = i % 128u;
+    unsigned entry = iroha_feature_info_pages[page];
+    unsigned width = entry & 7u;
+    unsigned bit   = (entry >> 3) * 128u + lane * width;
+    unsigned base  = ((entry >> 3) & 0u);
+    return base + iroha_bits_at(iroha_feature_info_packed, bit, width);
+}
+
+static inline unsigned iroha_chip_vendor(unsigned i) {
+    unsigned page  = i / 8u;
+    unsigned lane  = i % 8u;
+    unsigned entry = iroha_chip_vendor_pages[page];
+    unsigned width = entry & 15u;
+    unsigned bit   = (entry >> 18) * 8u + lane * width;
+    unsigned base  = ((entry >> 4) & 16383u);
+    return base + iroha_bits_at(iroha_chip_vendor_packed, bit, width);
+}
+
+#define IROHA_ATOM_LIMIT 10647u
+#define IROHA_TEST_COUNT 4297u
 
 static inline unsigned iroha_test_shape(unsigned i) {
     return iroha_test_shape_data[i];
@@ -471,15 +491,15 @@ static inline unsigned iroha_detail_keys_start(unsigned i) {
     return base + iroha_bits_at(iroha_detail_keys_start_packed, bit, width);
 }
 
-#define IROHA_LIST_COUNT 23856u
+#define IROHA_LIST_COUNT 25056u
 
 static inline unsigned iroha_page_group(unsigned i) {
-    unsigned page  = i / 128u;
-    unsigned lane  = i % 128u;
+    unsigned page  = i / 64u;
+    unsigned lane  = i % 64u;
     unsigned entry = iroha_page_group_pages[page];
     unsigned width = entry & 15u;
-    unsigned bit   = (entry >> 6) * 128u + lane * width;
-    unsigned base  = ((entry >> 4) & 3u);
+    unsigned bit   = (entry >> 9) * 64u + lane * width;
+    unsigned base  = ((entry >> 4) & 31u);
     return base + iroha_bits_at(iroha_page_group_packed, bit, width);
 }
 
@@ -487,9 +507,9 @@ static inline unsigned iroha_page_row(unsigned i) {
     unsigned page  = i / 32u;
     unsigned lane  = i % 32u;
     unsigned entry = iroha_page_row_pages[page];
-    unsigned width = entry & 7u;
-    unsigned bit   = (entry >> 6) * 32u + lane * width;
-    unsigned base  = ((entry >> 3) & 7u);
+    unsigned width = entry & 15u;
+    unsigned bit   = (entry >> 4) * 32u + lane * width;
+    unsigned base  = ((entry >> 4) & 0u);
     return base + iroha_bits_at(iroha_page_row_packed, bit, width);
 }
 
@@ -543,6 +563,19 @@ Iroha_Detail IrohaAttributes(const Iroha_Instruction *inst) {
         return 0;
     }
     return iroha_attributes(IROHA_RANK(attributes, form));
+}
+
+Iroha_Feature_Info IrohaFeature(Iroha_Feature feature) {
+    if ((unsigned)feature >= IROHA_FEATURE_COUNT) {
+        feature = IROHA_FEATURE_NONE;
+    }
+    unsigned row = iroha_feature_info((unsigned)feature);
+    return (Iroha_Feature_Info){iroha_feature_row_vendor[row], iroha_feature_row_withdrawn[row],
+                                (Iroha_Chip)iroha_feature_row_since[row]};
+}
+
+Iroha_Detail IrohaChipVendor(Iroha_Chip chip) {
+    return (unsigned)chip < IROHA_CHIP_COUNT ? (Iroha_Detail)iroha_chip_vendor((unsigned)chip) : 0;
 }
 
 Iroha_Detail IrohaPipeline(unsigned arch, Iroha_Table table) {

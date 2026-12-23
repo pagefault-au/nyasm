@@ -7,7 +7,7 @@
 // https://creativecommons.org/licenses/by/4.0/
 
 static const uint16_t iroha_register_starts[] = {
-        1,  1103, 13475, 14767,
+        1,  1180, 13523, 14815,
 };
 
 static const uint8_t iroha_stream_relative[] = {
@@ -16,12 +16,12 @@ static const uint8_t iroha_stream_relative[] = {
 };
 
 static const uint8_t iroha_stream_imm0[] = {
-    0, 0, 0, 0, 0, 0, 6, 1, 1, 3, 0, 7, 6, 2, 0, 1,
+    0, 0, 0, 0, 0, 0, 6, 1, 0, 1, 3, 0, 7, 6, 2, 1,
     3, 0, 0, 1,
 };
 
 static const uint8_t iroha_stream_imm1[] = {
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1,
     0, 0, 0, 1,
 };
 
@@ -31,7 +31,7 @@ static const uint8_t iroha_stream_far[] = {
 };
 
 static const uint8_t iroha_stream_signed[] = {
-    1, 1, 1, 0, 0, 0, 0, 0, 2, 2, 0, 2, 0, 0, 0, 0,
+    1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 2, 0, 2, 0, 0, 0,
     0, 0, 0, 1,
 };
 

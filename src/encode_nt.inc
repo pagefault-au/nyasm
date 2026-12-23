@@ -391,16 +391,16 @@ uint64_t iroha_word_pc(const Iroha_Context *ctx, const Iroha_Instruction *inst) 
         }
     }
     switch (iroha_base_form(inst->form)) {
-    case 10982:
+    case 10987:
         return pc & ~UINT64_C(4095);
-    case 15054:
-    case 15055:
-    case 15057:
-    case 15318:
-    case 15319:
-    case 15320:
-    case 15321:
-    case 15322:
+    case 15059:
+    case 15060:
+    case 15062:
+    case 15324:
+    case 15325:
+    case 15326:
+    case 15327:
+    case 15328:
         return pc & ~UINT64_C(3);
     }
     return pc;

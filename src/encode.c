@@ -916,7 +916,7 @@ static Iroha_Error iroha_check_form(const Iroha_Context *ctx, const Iroha_Instru
     if (IrohaBaseForm(inst) == IROHA_IFORM_INVALID) {
         return IROHA_ERROR_INVALID;
     }
-    if (IrohaSupports(ctx, inst->form) == IROHA_NO) {
+    if (iroha_supports(ctx, inst->form) == IROHA_NO) {
         return IROHA_ERROR_FEATURE;
     }
     *layout = IrohaTemplate(inst);
@@ -1031,7 +1031,7 @@ static inline Iroha_Truth iroha_encoder_support(const Iroha_Context *ctx, unsign
     if (iroha_byte_stream(ctx)) {
         return iroha_byte_support(ctx, form);
     }
-    return IrohaSupports(ctx, form);
+    return iroha_supports(ctx, form);
 }
 
 static int iroha_encoder_operands(unsigned form, unsigned count, Iroha_Access_Map *map) {

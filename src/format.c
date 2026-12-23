@@ -413,6 +413,8 @@ static void iroha_fmt_bound_register(Iroha_Format_State *f, unsigned reg, unsign
         iroha_fmt_render(f, IROHA_FMT_VECTOR, IROHA_TOKEN_TEXT);
     } else if (item->role == IROHA_FMT_ZERO_PREDICATE) {
         iroha_fmt_render(f, IROHA_FMT_ZEROING, IROHA_TOKEN_DECORATOR);
+    } else if (item->role == IROHA_FMT_MERGE_PREDICATE) {
+        iroha_fmt_render(f, IROHA_FMT_MERGING, IROHA_TOKEN_DECORATOR);
     }
 }
 
@@ -569,7 +571,7 @@ static void iroha_fmt_operand_term(Iroha_Format_State *f, unsigned code) {
     if (!item) {
         return;
     }
-    if (code <= IROHA_FMT_REG2) {
+    if (code <= IROHA_FMT_REG5) {
         iroha_fmt_print_operand(f, (unsigned)(item - f->items), 1);
     } else {
         uint64_t value = item->view->value;
@@ -835,13 +837,27 @@ static void iroha_fmt_shift(Iroha_Format_State *f, unsigned i, unsigned implicit
     } else if (item->extra) {
         count = f->items[item->extra - 1].view->value;
     }
-    unsigned name = iroha_fmt_term(names, op);
+    unsigned name   = iroha_fmt_term(names, op);
+    unsigned amount = 0;
+    if (item->role == IROHA_FMT_SHIFT && item->extra && f->arm && f->ctx->bitness == 32) {
+        amount = f->items[item->extra - 1].view->reg;
+        if (!amount && !count && name == IROHA_FMT_ROR) {
+            iroha_fmt_named(f, IROHA_FMT_RRX, 0);
+            return;
+        }
+        if (!count) {
+            count = 32;
+        }
+    }
     if (name) {
         iroha_fmt_named(f, name, 0);
     } else {
         iroha_fmt_number(f, op, 0);
     }
-    if (count || item->role == IROHA_FMT_SHIFT || item->role == IROHA_FMT_LSL) {
+    if (amount) {
+        iroha_fmt_space(f);
+        iroha_fmt_register(f, amount);
+    } else if (count || item->role == IROHA_FMT_SHIFT || item->role == IROHA_FMT_LSL) {
         iroha_fmt_space(f);
         iroha_fmt_punct(f, "#");
         iroha_fmt_digit(f, count, 10, IROHA_TOKEN_NUMBER);
@@ -1084,8 +1100,13 @@ static void iroha_fmt_register_group(Iroha_Format_State *f, unsigned reg) {
             if (iroha_wo_step(row)) {
                 delta = (unsigned)iroha_word_value(f->ctx, iroha_wo_step(row), word);
             }
-            unsigned first = IrohaRegister(reg).number;
-            iroha_fmt_punct(f, "{");
+            unsigned first  = IrohaRegister(reg).number;
+            unsigned banks  = iroha_fmt_program_at(f, IROHA_FMT_BRACES);
+            unsigned bank   = iroha_role_bank[f->items[f->position].type];
+            int      braces = !banks || iroha_fmt_term(banks, bank);
+            if (braces) {
+                iroha_fmt_punct(f, "{");
+            }
             for (unsigned i = 0; i < count; ++i) {
                 if (i) {
                     iroha_fmt_separator(f);
@@ -1096,7 +1117,9 @@ static void iroha_fmt_register_group(Iroha_Format_State *f, unsigned reg) {
                 }
                 iroha_fmt_bound_register(f, iroha_wo_register(file, n), f->position + 1);
             }
-            iroha_fmt_punct(f, "}");
+            if (braces) {
+                iroha_fmt_punct(f, "}");
+            }
             return;
         }
     }
@@ -1358,12 +1381,18 @@ static void iroha_fmt_mnemonic(Iroha_Format_State *f, unsigned form, unsigned sp
 static void iroha_fmt_attach(Iroha_Format_State *f, unsigned index) {
     Iroha_Format_Item *item = f->items + index;
     unsigned           next = index + 1;
-    if (next >= f->count || !f->items[next].view || f->items[next].kind != IROHA_FMT_KIND_IMM) {
+    if (next >= f->count || !f->items[next].view) {
+        return;
+    }
+    int by_register = item->role == IROHA_FMT_SHIFT && f->arm && f->ctx->bitness == 32 &&
+                      f->items[next].kind == IROHA_FMT_KIND_REG && !(f->hidden & 1u << index);
+    if (!by_register && f->items[next].kind != IROHA_FMT_KIND_IMM) {
         return;
     }
     item->extra = next + 1;
     f->hidden |= 1u << next;
-    if (item->role == IROHA_FMT_SHIFT && !item->view->value && !f->items[next].view->value) {
+    if (item->role == IROHA_FMT_SHIFT && !by_register && !item->view->value &&
+        !f->items[next].view->value) {
         f->hidden |= 1u << index;
     }
 }
@@ -1423,6 +1452,29 @@ static void iroha_fmt_join_memory(Iroha_Format_State *f, unsigned index) {
                 f->hidden |= 1u << i;
                 break;
             }
+        }
+    }
+}
+
+static void iroha_fmt_predication(Iroha_Format_State *f) {
+    const Iroha_Format_Item *dst = f->items;
+    if (!iroha_fmt_program_at(f, IROHA_FMT_MERGING) || !f->count || !dst->view) {
+        return;
+    }
+    unsigned access = iroha_access_code(dst->id, iroha_variant(f->step->instruction.form));
+    unsigned role   = IROHA_FMT_PREDICATE;
+    if ((access & IROHA_WRITE) && (iroha_role_flags[dst->type] & IROHA_SCALABLE_OP)) {
+        role = IROHA_FMT_ZERO_PREDICATE;
+        if (access & IROHA_READ) {
+            role = IROHA_FMT_MERGE_PREDICATE;
+        }
+    }
+    for (unsigned i = 1; i < f->count; ++i) {
+        Iroha_Format_Item *item = f->items + i;
+        if (f->assembly && item->role == IROHA_FMT_ZERO_PREDICATE) {
+            item->role = IROHA_FMT_PREDICATE;
+        } else if (!f->assembly && item->role == IROHA_FMT_PREDICATE) {
+            item->role = role;
         }
     }
 }
@@ -1544,9 +1596,20 @@ static void iroha_fmt_prepare(Iroha_Format_State *f, unsigned form, int operand)
             f->hidden |= 1u << i;
         }
         if (arranged && iroha_fmt_term(arranged, iroha_role_bank[item->type])) {
-            const Iroha_Operand_View *view = item->view;
-            item->element = iroha_fmt_term(iroha_fmt_program_at(f, IROHA_FMT_ELEMENT), view->width);
-            if (!item->extra || view->lanes * view->width < IrohaRegisterWidth(view->reg)) {
+            const Iroha_Operand_View *view  = item->view;
+            unsigned                  flags = iroha_role_flags[item->type];
+            int scalable = (IrohaRegister(view->reg).flags & IROHA_REG_SCALABLE) != 0;
+            int      shaped = !scalable || (flags & IROHA_VECTOR_OP);
+            unsigned width  = view->width;
+            if (flags & IROHA_PREDICATE_OP) {
+                shaped = width <= 8;
+                width *= 8;
+            }
+            if (shaped) {
+                item->element = iroha_fmt_term(iroha_fmt_program_at(f, IROHA_FMT_ELEMENT), width);
+            }
+            if (!scalable && (!item->extra ||
+                              view->lanes * view->width < IrohaRegisterWidth(view->reg))) {
                 item->lanes = view->lanes;
             }
         }
@@ -1564,6 +1627,7 @@ static void iroha_fmt_prepare(Iroha_Format_State *f, unsigned form, int operand)
             iroha_fmt_join_memory(f, i);
         }
     }
+    iroha_fmt_predication(f);
 }
 
 static void iroha_fmt_instruction(Iroha_Format_State *f) {

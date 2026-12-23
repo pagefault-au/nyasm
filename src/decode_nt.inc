@@ -194,6 +194,59 @@ static inline unsigned iroha_byte_policy_prefixes_66_f0_only(const Iroha_Context
     return 0u;
 }
 
+static inline uint32_t iroha_byte_settled(const Iroha_Context *ctx) {
+    uint32_t known = ctx->known_policies;
+    if (!(iroha_bitness_mask(ctx->bitness) & 1u)) {
+        known |= IROHA_X86_POLICY_OPCODE_0F_ROLE_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_OPCODE_0F_ROLE_MASK;
+    }
+    if (!(iroha_bitness_mask(ctx->bitness) & 1u) || iroha_byte_feature(ctx, IROHA_FEATURE_X86_I186, 0u)) {
+        known |= IROHA_X86_POLICY_I86_ALIASES_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_I86_ALIASES_MASK;
+    }
+    if (!(iroha_bitness_mask(ctx->bitness) & 1u)) {
+        known |= IROHA_X86_POLICY_MODRM_REG_PARTIAL_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_MODRM_REG_PARTIAL_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_VECTOR_ESCAPE_PROBE_MASK;
+    }
+    if (!(iroha_bitness_mask(ctx->bitness) & 3u)) {
+        known |= IROHA_X86_POLICY_CYRIX_EMMI_MAP_MASK;
+    }
+    if (!(iroha_bitness_mask(ctx->bitness) & 3u)) {
+        known |= IROHA_X86_POLICY_PENTIUM_REP_LOOP_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_PENTIUM_REP_LOOP_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_UD0_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_NEAR_BRANCH_66_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_FIRST_REP_PREFIX_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_SEV_ES_CONTEXT_MASK;
+    }
+    if (!(iroha_bitness_mask(ctx->bitness) & 2u)) {
+        known |= IROHA_X86_POLICY_PREFIXES_66_F0_ONLY_MASK;
+    }
+    if (ctx->chip - 1u < 248u) {
+        known |= IROHA_X86_POLICY_PREFIXES_66_F0_ONLY_MASK;
+    }
+    return known;
+}
+
 typedef struct Iroha_Byte_Cursor {
     const uint8_t     *text;
     Iroha_Decode_Info *info;
@@ -399,6 +452,11 @@ static Iroha_Error iroha_byte_bind(const Iroha_Byte_State *state, const Iroha_By
             }
         }
         view->segment_reg = iroha_byte_memory_segment(state, iroha_reg_value(view->base), operand->kind);
+        if (state->scaled_base && state->sib >> 6 && view->base && !view->index) {
+            view->index = view->base;
+            view->base  = 0;
+            view->scale = 1u << (state->sib >> 6);
+        }
         if (!*bits && !operand->width_source) {
             *bits = iroha_byte_layout_length(state);
         }
@@ -426,6 +484,11 @@ static Iroha_Error iroha_byte_bind(const Iroha_Byte_State *state, const Iroha_By
             }
         }
         view->segment_reg = iroha_byte_memory_default_segment(state, iroha_reg_value(view->base));
+        if (state->scaled_base && state->sib >> 6 && view->base && !view->index) {
+            view->index = view->base;
+            view->base  = 0;
+            view->scale = 1u << (state->sib >> 6);
+        }
         if (!units->disp.segment) {
             return IROHA_ERROR_NONE;
         }
@@ -693,6 +756,8 @@ static Iroha_Error iroha_byte_diagnose(unsigned form, uint32_t delta, unsigned d
     return IROHA_BYTE_MISMATCH;
 }
 
+#define IROHA_BYTE_CONTEXT_KEY 1610678272u
+
 static inline Iroha_Error iroha_byte_mismatch(uint32_t difference) {
     if (difference & 384u) {
         return IROHA_ERROR_UNALLOCATED;
@@ -783,18 +848,22 @@ static inline Iroha_Error iroha_byte_combined_check(const Iroha_Context *ctx,
     case 13:
         return iroha_byte_require((iroha_byte_policy_modrm_reg_partial(ctx) == 1u && (!state->has_modrm || (state->reg != 0u))), IROHA_ERROR_RESERVED);
     case 14:
-        return iroha_byte_require(((state->lock == 0u || iroha_byte_feature(ctx, IROHA_FEATURE_X86_ALTMOVCR8, 0u) == 0u) || (!state->has_modrm || (state->reg != 0u))), IROHA_ERROR_RESERVED);
+        return iroha_byte_require(((state->osz == 0u || state->w == 0u) || iroha_byte_feature(ctx, IROHA_FEATURE_X86_MOVBE_REJECTS_66_W, 0u) == 0u), IROHA_ERROR_RESERVED);
     case 15:
-        return iroha_byte_require(((state->bitness != 64u) || state->r4 == 0u), IROHA_ERROR_RESERVED);
+        return iroha_byte_require(((state->lock == 0u || iroha_byte_feature(ctx, IROHA_FEATURE_X86_ALTMOVCR8, 0u) == 0u) || (!state->has_modrm || (state->reg != 0u))), IROHA_ERROR_RESERVED);
     case 16:
-        return iroha_byte_require((iroha_byte_policy_cyrix_emmi_map(ctx) == 0u || state->bitness == 64u), IROHA_ERROR_RESERVED);
+        return iroha_byte_require(((state->bitness != 64u) || state->r4 == 0u), IROHA_ERROR_RESERVED);
     case 17:
-        return iroha_byte_require(((state->bitness != 64u) || ((state->vvvv & 15u) < 8u)), IROHA_ERROR_RESERVED);
+        return iroha_byte_require((iroha_byte_policy_cyrix_emmi_map(ctx) == 0u || state->bitness == 64u), IROHA_ERROR_RESERVED);
     case 18:
-        return iroha_byte_require(((state->rep == 0u || iroha_byte_feature(ctx, IROHA_FEATURE_X86_SEV_ES, 0u) == 0u) || iroha_byte_policy_sev_es_guest(ctx) == 0u), IROHA_ERROR_RESERVED);
+        return iroha_byte_require((state->vl == 0u || iroha_byte_feature(ctx, IROHA_FEATURE_X86_VCVT_TO_GPR_REJECTS_L, 0u) == 0u), IROHA_ERROR_RESERVED);
     case 19:
-        return iroha_byte_require(((state->bitness == 16u && state->osz == 1u) || (state->bitness == 32u && state->osz == 0u)), IROHA_ERROR_RESERVED);
+        return iroha_byte_require(((state->bitness != 64u) || ((state->vvvv & 15u) < 8u)), IROHA_ERROR_RESERVED);
     case 20:
+        return iroha_byte_require(((state->rep == 0u || iroha_byte_feature(ctx, IROHA_FEATURE_X86_SEV_ES, 0u) == 0u) || iroha_byte_policy_sev_es_guest(ctx) == 0u), IROHA_ERROR_RESERVED);
+    case 21:
+        return iroha_byte_require(((state->bitness == 16u && state->osz == 1u) || (state->bitness == 32u && state->osz == 0u)), IROHA_ERROR_RESERVED);
+    case 22:
         return iroha_byte_require((iroha_byte_feature(ctx, IROHA_FEATURE_X86_FPU_387_OPS, 1u) == 0u || (!state->has_modrm || (state->rm != 1u))), IROHA_ERROR_RESERVED);
     }
     return IROHA_ERROR_INVALID;
@@ -1000,11 +1069,6 @@ static inline Iroha_Error iroha_byte_validate(const Iroha_Context *ctx, Iroha_By
                 return IROHA_ERROR_REGISTER;
             }
             break;
-        case IROHA_REJECT_X86_RIP_RELATIVE:
-            if ((((state->bitness == 64u) && (state->mod == 0u)) && (state->rm == 5u))) {
-                return IROHA_ERROR_OPERAND;
-            }
-            break;
         case IROHA_REJECT_X86_UNDEFINED_SEGMENT:
             if ((((state->reg >= 6u) && (iroha_byte_policy_modrm_reg_partial(ctx) == 0u)) && (iroha_byte_feature(ctx, IROHA_FEATURE_X86_NEC_V55, 0u) == 0u))) {
                 return IROHA_ERROR_REGISTER;
@@ -1064,18 +1128,19 @@ static unsigned iroha_byte_field_shift(unsigned symbol, unsigned width) {
     uint64_t mask = iroha_low_mask(width);
 #define IROHA_BYTE_FIELD(id, bits, shift) case id: if (mask == (bits)) { return (shift); } break
     switch (symbol) {
-    IROHA_BYTE_FIELD(51, 7u, 4);
-    IROHA_BYTE_FIELD(111, 1u, 16);
-    IROHA_BYTE_FIELD(139, 1u, 12);
-    IROHA_BYTE_FIELD(144, 7u, 13);
-    IROHA_BYTE_FIELD(152, 1u, 11);
-    IROHA_BYTE_FIELD(191, 1u, 17);
-    IROHA_BYTE_FIELD(196, 7u, 21);
-    IROHA_BYTE_FIELD(510, 7u, 1);
-    IROHA_BYTE_FIELD(552, 3u, 7);
-    IROHA_BYTE_FIELD(818, 1u, 20);
-    IROHA_BYTE_FIELD(1657, 1u, 19);
-    IROHA_BYTE_FIELD(1700, 3u, 9);
+    IROHA_BYTE_FIELD(83, 1u, 31);
+    IROHA_BYTE_FIELD(84, 7u, 13);
+    IROHA_BYTE_FIELD(96, 7u, 4);
+    IROHA_BYTE_FIELD(154, 1u, 16);
+    IROHA_BYTE_FIELD(175, 3u, 7);
+    IROHA_BYTE_FIELD(176, 1u, 12);
+    IROHA_BYTE_FIELD(184, 7u, 1);
+    IROHA_BYTE_FIELD(187, 1u, 11);
+    IROHA_BYTE_FIELD(230, 1u, 17);
+    IROHA_BYTE_FIELD(236, 7u, 21);
+    IROHA_BYTE_FIELD(965, 1u, 20);
+    IROHA_BYTE_FIELD(1989, 1u, 19);
+    IROHA_BYTE_FIELD(2048, 3u, 9);
     }
 #undef IROHA_BYTE_FIELD
     return 32;
@@ -1562,10 +1627,16 @@ static inline void iroha_byte_apply_payload(Iroha_Byte_State *state) {
     }
 }
 
+static inline unsigned iroha_byte_scaled_base(const Iroha_Context *ctx) {
+    (void)ctx;
+    return 0;
+}
+
 static inline void iroha_byte_register_modes(const Iroha_Context *ctx, Iroha_Byte_State *state) {
     state->nec_v55           = iroha_byte_feature(ctx, IROHA_FEATURE_X86_NEC_V55, 0u);
     state->altmovcr8         = iroha_byte_feature(ctx, IROHA_FEATURE_X86_ALTMOVCR8, 0u);
     state->modrm_reg_partial = iroha_byte_policy_modrm_reg_partial(ctx);
+    state->scaled_base       = iroha_byte_scaled_base(ctx);
 }
 
 #define IROHA_BYTE_DEFAULT_ADDRESS 2u
@@ -1654,8 +1725,8 @@ static inline unsigned iroha_wo_check_values(unsigned i) {
     unsigned lane  = i % 16u;
     unsigned entry = iroha_wo_check_values_pages[page];
     unsigned width = entry & 7u;
-    unsigned bit   = (entry >> 8) * 16u + lane * width;
-    unsigned base  = ((entry >> 3) & 31u);
+    unsigned bit   = (entry >> 9) * 16u + lane * width;
+    unsigned base  = ((entry >> 3) & 63u);
     return base + iroha_bits_at(iroha_wo_check_values_packed, bit, width);
 }
 
@@ -1667,7 +1738,13 @@ static inline unsigned iroha_wo_check(unsigned i) {
 }
 
 static inline unsigned iroha_wo_emul_values(unsigned i) {
-    return iroha_packed(iroha_wo_emul_values_data, i, 10u);
+    unsigned page  = i / 16u;
+    unsigned lane  = i % 16u;
+    unsigned entry = iroha_wo_emul_values_pages[page];
+    unsigned width = entry & 15u;
+    unsigned bit   = (entry >> 14) * 16u + lane * width;
+    unsigned base  = ((entry >> 4) & 1023u) + (lane - 16u) * 1u;
+    return base + iroha_bits_at(iroha_wo_emul_values_packed, bit, width);
 }
 
 static inline unsigned iroha_wo_emul(unsigned i) {
@@ -1689,7 +1766,7 @@ static inline unsigned iroha_wo_context(unsigned i) {
 
 static inline Iroha_Error iroha_wo_error(unsigned row) {
     switch (row) {
-    case 871: return IROHA_ERROR_REGISTER;
+    case 884: return IROHA_ERROR_REGISTER;
     default: return IROHA_ERROR_NONE;
     }
 }
@@ -1701,8 +1778,8 @@ static inline unsigned iroha_wo_encoded(unsigned i) {
     unsigned lane  = i % 32u;
     unsigned entry = iroha_wo_encoded_pages[page];
     unsigned width = entry & 7u;
-    unsigned bit   = (entry >> 6) * 32u + lane * width;
-    unsigned base  = ((entry >> 3) & 7u);
+    unsigned bit   = (entry >> 5) * 32u + lane * width;
+    unsigned base  = ((entry >> 3) & 3u);
     return base + iroha_bits_at(iroha_wo_encoded_packed, bit, width);
 }
 
@@ -1724,11 +1801,11 @@ static inline unsigned iroha_wo_parts(unsigned i) {
 }
 
 static inline unsigned iroha_wo_negative(unsigned i) {
-    unsigned page  = i / 64u;
-    unsigned lane  = i % 64u;
+    unsigned page  = i / 32u;
+    unsigned lane  = i % 32u;
     unsigned entry = iroha_wo_negative_pages[page];
     unsigned width = entry & 1u;
-    unsigned bit   = (entry >> 1) * 64u + lane * width;
+    unsigned bit   = (entry >> 1) * 32u + lane * width;
     unsigned base  = ((entry >> 1) & 0u);
     return base + iroha_bits_at(iroha_wo_negative_packed, bit, width);
 }
@@ -1816,7 +1893,10 @@ static Iroha_Error iroha_wo_validate(const Iroha_Context *ctx, unsigned check, u
         }
     }
     if ((tests & 8u) && ctx->has_vtype) {
-        if (emul == 0u) {
+        if (0u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (0u) {
             return IROHA_ERROR_RESERVED;
         }
         if ((emul == 16u) && ((number & 1u) == 1u)) {
@@ -1845,6 +1925,23 @@ static Iroha_Error iroha_wo_validate(const Iroha_Context *ctx, unsigned check, u
         }
     }
     if ((tests & 128u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(13, 4, (ctx->vsew & 7u)) == 0u) && 1u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (1u && (emul == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 256u) && ctx->has_vtype) {
         if (((0u + 1u) * ((emul + 7u) >> 3u)) > 8u) {
             return IROHA_ERROR_RESERVED;
         }
@@ -1852,11 +1949,235 @@ static Iroha_Error iroha_wo_validate(const Iroha_Context *ctx, unsigned check, u
             return IROHA_ERROR_RESERVED;
         }
     }
-    if ((tests & 256u) && ctx->has_vtype) {
+    if ((tests & 512u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(3531, 4, (ctx->vsew & 7u)) == 0u) && 1u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (1u && (emul == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 1024u) && ctx->has_vtype) {
+        if (((0u + 1u) * ((emul + 7u) >> 3u)) > 8u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((number + ((0u + 1u) * ((emul + 7u) >> 3u))) > 32u) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 2048u) && ctx->has_vtype) {
+        if (0u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (1u && (emul == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 4096u) && ctx->has_vtype) {
+        if (((0u + 1u) * ((emul + 7u) >> 3u)) > 8u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((number + ((0u + 1u) * ((emul + 7u) >> 3u))) > 32u) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 8192u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(228, 4, (ctx->vsew & 7u)) == 0u) && 1u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (1u && (emul == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 16384u) && ctx->has_vtype) {
+        if (((0u + 1u) * ((emul + 7u) >> 3u)) > 8u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((number + ((0u + 1u) * ((emul + 7u) >> 3u))) > 32u) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 32768u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(228, 4, (ctx->vsew & 7u)) == 0u) && (iroha_wo_choose((1u && (((word >> 0) & 127u) == 43u)), 1u, 0u) == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (0u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 65536u) && ctx->has_vtype) {
         if (((((word >> 29) & 7u) + 1u) * ((emul + 7u) >> 3u)) > 8u) {
             return IROHA_ERROR_RESERVED;
         }
         if ((number + ((((word >> 29) & 7u) + 1u) * ((emul + 7u) >> 3u))) > 32u) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 131072u) && ctx->has_vtype && ((((IROHA_TEST(ctx->present.words, IROHA_FEATURE_RISCV_ZVE32X) == 1u) && (((word >> 0) & 127u) == 7u)) && (((word >> 29) & 7u) != 0u)) && (((word >> 7) & 31u) < (number + ((emul + 7u) >> 3u))))) {
+        if (number < (((word >> 7) & 31u) + ((((word >> 29) & 7u) + 1u) * ((iroha_wo_lookup(3535, 8, (ctx->vlmul & 7u)) + 7u) >> 3u)))) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 262144u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(13, 4, (ctx->vsew & 7u)) == 0u) && (iroha_wo_choose((1u && (((word >> 0) & 127u) == 43u)), 1u, 0u) == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (0u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 524288u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(3543, 4, (ctx->vsew & 7u)) == 0u) && 1u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (1u && (emul == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 1048576u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(2046, 4, (ctx->vsew & 7u)) == 0u) && 1u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (1u && (emul == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 2097152u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(1841, 4, (ctx->vsew & 7u)) == 0u) && 1u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (1u && (emul == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 4194304u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(3531, 4, (ctx->vsew & 7u)) == 0u) && (iroha_wo_choose((1u && (((word >> 0) & 127u) == 43u)), 1u, 0u) == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (0u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 8388608u) && ctx->has_vtype) {
+        if (1u && (iroha_wo_choose((1u && (((word >> 0) & 127u) == 43u)), 1u, 0u) == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (0u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 16777216u) && ctx->has_vtype) {
+        if ((iroha_wo_lookup(3579, 7, iroha_wo_lookup(3547, 32, (((uint64_t)((ctx->vsew & 7u)) << 2) | ((ctx->vlmul & 3u))))) == 0u) && 1u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if (1u && (emul == 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 16u) && ((number & 1u) == 1u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 32u) && ((number & 3u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((emul == 64u) && ((number & 7u) != 0u)) {
+            return IROHA_ERROR_RESERVED;
+        }
+    }
+    if ((tests & 33554432u) && ctx->has_vtype) {
+        if (((0u + 1u) * ((emul + 7u) >> 3u)) > 8u) {
+            return IROHA_ERROR_RESERVED;
+        }
+        if ((number + ((0u + 1u) * ((emul + 7u) >> 3u))) > 32u) {
             return IROHA_ERROR_RESERVED;
         }
     }
@@ -2093,11 +2414,11 @@ static inline uint64_t iroha_guard_context(const Iroha_Context *ctx, unsigned fi
     case 1: return ctx->bitness;
     case 2: return ctx->vsew;
     case 3: return ctx->has_vtype;
-    case 4: return ctx->vl;
-    case 5: return ctx->vstart;
-    case 6: return ctx->custom;
-    case 7: return ctx->altfmt;
-    case 8: return ctx->vlmul;
+    case 4: return ctx->vlmul;
+    case 5: return ctx->vl;
+    case 6: return ctx->vstart;
+    case 7: return ctx->custom;
+    case 8: return ctx->altfmt;
     default: return 0;
     }
 }
@@ -2233,50 +2554,50 @@ static Iroha_Error iroha_word_should(Iroha_Architecture arch) {
 }
 
 static Iroha_Error iroha_word_missing(const Iroha_Context *ctx, Iroha_Opcode_Candidate *candidate) {
-    if (candidate->form == 15403 && candidate->encoding == 0u) {
-        candidate->form     = 15389;
+    if (candidate->form == 15409 && candidate->encoding == 0u) {
+        candidate->form     = 15395;
         candidate->encoding = 1u;
-        if (IrohaSupports(ctx, candidate->form) != IROHA_NO) {
+        if (iroha_supports(ctx, candidate->form) != IROHA_NO) {
             return IROHA_ERROR_NONE;
         }
         return IROHA_ERROR_FEATURE;
     }
-    if (candidate->form == 15403 && candidate->encoding == 1u) {
-        candidate->form     = 15391;
+    if (candidate->form == 15409 && candidate->encoding == 1u) {
+        candidate->form     = 15397;
         candidate->encoding = 1u;
-        if (IrohaSupports(ctx, candidate->form) != IROHA_NO) {
+        if (iroha_supports(ctx, candidate->form) != IROHA_NO) {
             return IROHA_ERROR_NONE;
         }
         return IROHA_ERROR_FEATURE;
     }
-    if (candidate->form == 15404 && candidate->encoding == 0u) {
-        candidate->form     = 15389;
+    if (candidate->form == 15410 && candidate->encoding == 0u) {
+        candidate->form     = 15395;
         candidate->encoding = 1u;
-        if (IrohaSupports(ctx, candidate->form) != IROHA_NO) {
+        if (iroha_supports(ctx, candidate->form) != IROHA_NO) {
             return IROHA_ERROR_NONE;
         }
         return IROHA_ERROR_FEATURE;
     }
-    if (candidate->form == 15404 && candidate->encoding == 1u) {
-        candidate->form     = 15391;
+    if (candidate->form == 15410 && candidate->encoding == 1u) {
+        candidate->form     = 15397;
         candidate->encoding = 1u;
-        if (IrohaSupports(ctx, candidate->form) != IROHA_NO) {
+        if (iroha_supports(ctx, candidate->form) != IROHA_NO) {
             return IROHA_ERROR_NONE;
         }
         return IROHA_ERROR_FEATURE;
     }
-    if (candidate->form == 15406 && candidate->encoding == 0u) {
-        candidate->form     = 15389;
+    if (candidate->form == 15412 && candidate->encoding == 0u) {
+        candidate->form     = 15395;
         candidate->encoding = 1u;
-        if (IrohaSupports(ctx, candidate->form) != IROHA_NO) {
+        if (iroha_supports(ctx, candidate->form) != IROHA_NO) {
             return IROHA_ERROR_NONE;
         }
         return IROHA_ERROR_FEATURE;
     }
-    if (candidate->form == 15406 && candidate->encoding == 1u) {
-        candidate->form     = 15391;
+    if (candidate->form == 15412 && candidate->encoding == 1u) {
+        candidate->form     = 15397;
         candidate->encoding = 1u;
-        if (IrohaSupports(ctx, candidate->form) != IROHA_NO) {
+        if (iroha_supports(ctx, candidate->form) != IROHA_NO) {
             return IROHA_ERROR_NONE;
         }
         return IROHA_ERROR_FEATURE;
@@ -2288,7 +2609,7 @@ static IROHA_INLINE unsigned iroha_direct_form(const Iroha_Context *ctx, uint32_
                                                   unsigned *size) {
     switch (ctx->arch) {
     case IROHA_ARM: {
-        if (!(iroha_word_allowed(ctx, 869u))) {
+        if (!(iroha_word_allowed(ctx, 872u))) {
             return 0;
         }
         if (!(((ctx->bitness == 64u) || (ctx->thumb == 0u)) && (ctx->bitness == 64u))) {
@@ -2369,10 +2690,10 @@ static IROHA_INLINE unsigned iroha_direct_form(const Iroha_Context *ctx, uint32_
         if (ctx->custom) {
             return 0;
         }
-        if (!(iroha_word_allowed(ctx, 1413u))) {
+        if (!(iroha_word_allowed(ctx, 1423u))) {
             return 0;
         }
-        if (!(iroha_word_allowed(ctx, 1278u) | iroha_word_allowed(ctx, 1273u))) {
+        if (!(iroha_word_allowed(ctx, 1281u) | iroha_word_allowed(ctx, 1276u))) {
             return 0;
         }
         if ((IROHA_TEST(ctx->present.words, IROHA_FEATURE_RISCV_E) == 1u)) {
