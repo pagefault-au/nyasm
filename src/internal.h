@@ -31,7 +31,7 @@
 #define IROHA_NOINLINE
 #define IROHA_INLINE inline
 #endif
-#if defined(__clang__) || defined(__GNUC__)
+#if (defined(__clang__) || defined(__GNUC__)) && !defined(_WIN32)
 #define IROHA_HIDDEN __attribute__((visibility("hidden")))
 #else
 #define IROHA_HIDDEN
@@ -207,7 +207,7 @@ typedef enum Iroha_Kind {
     IROHA_KIND_OUTLINE     = 12,
 } Iroha_Kind;
 
-#define IROHA_ROUTINE_COUNT 8370u
+#define IROHA_ROUTINE_COUNT 8369u
 #define IROHA_LITERAL_COMPONENTS 4u
 
 IROHA_HIDDEN extern const uint32_t iroha_iform_to_routine_bits[624];
@@ -228,7 +228,7 @@ static inline unsigned iroha_iform_to_routine(unsigned i) {
     return base + iroha_bits_at(iroha_iform_to_routine_packed, bit, width);
 }
 
-IROHA_HIDDEN extern const uint32_t iroha_routine_profile_data[2879];
+IROHA_HIDDEN extern const uint32_t iroha_routine_profile_data[2878];
 
 static inline unsigned iroha_routine_profile(unsigned i) {
     return iroha_packed(iroha_routine_profile_data, i, 11u);
@@ -236,7 +236,7 @@ static inline unsigned iroha_routine_profile(unsigned i) {
 
 IROHA_HIDDEN extern const uint32_t iroha_routine_size_pages[262];
 
-IROHA_HIDDEN extern const uint32_t iroha_routine_size_packed[2014];
+IROHA_HIDDEN extern const uint32_t iroha_routine_size_packed[2007];
 
 static inline unsigned iroha_routine_size(unsigned i) {
     unsigned page  = i / 32u;
@@ -255,17 +255,17 @@ typedef struct Iroha_Profile {
     uint16_t nodes;
 } Iroha_Profile;
 
-IROHA_HIDDEN extern const Iroha_Profile iroha_profiles[2038];
+IROHA_HIDDEN extern const Iroha_Profile iroha_profiles[2040];
 
 IROHA_HIDDEN extern const uint32_t iroha_ir_alias_bits[262];
 
 IROHA_HIDDEN extern const uint16_t iroha_ir_alias_rank[262];
 
-IROHA_HIDDEN extern const uint16_t iroha_ir_targets[431];
+IROHA_HIDDEN extern const uint16_t iroha_ir_targets[414];
 
 IROHA_HIDDEN extern const uint32_t iroha_ir_start_pages[63];
 
-IROHA_HIDDEN extern const uint32_t iroha_ir_start_packed[2910];
+IROHA_HIDDEN extern const uint32_t iroha_ir_start_packed[2926];
 
 static inline unsigned iroha_ir_start(unsigned i) {
     unsigned page  = i / 128u;
@@ -279,7 +279,7 @@ static inline unsigned iroha_ir_start(unsigned i) {
 
 #define IROHA_FRAGMENT_DEPTH 8u
 
-IROHA_HIDDEN extern const uint8_t iroha_ir[240338];
+IROHA_HIDDEN extern const uint8_t iroha_ir[240588];
 
 typedef struct Iroha_Cursor {
     uint32_t at;
@@ -415,7 +415,7 @@ static inline unsigned iroha_chip_vlen(unsigned i) {
 
 IROHA_HIDDEN extern const uint16_t iroha_access_offsets[29];
 
-IROHA_HIDDEN extern const uint8_t iroha_field_slots[108];
+IROHA_HIDDEN extern const uint8_t iroha_field_slots[104];
 
 IROHA_HIDDEN extern const uint16_t iroha_field_symbols[29];
 
@@ -547,12 +547,12 @@ enum {
     IROHA_KEY_SRC            = 94,
     IROHA_KEY_DST            = 95,
     IROHA_KEY_NF             = 176,
-    IROHA_KEY_SPACE          = 966,
+    IROHA_KEY_SPACE          = 967,
     IROHA_KEY_CAT            = 8,
     IROHA_KEY_ADDRESS        = 111,
     IROHA_KEY_NUMBER         = 194,
-    IROHA_KEY_FAULTS         = 1328,
-    IROHA_KEY_REGISTER       = 1152,
+    IROHA_KEY_FAULTS         = 1329,
+    IROHA_KEY_REGISTER       = 1153,
     IROHA_KEY_POPCNT         = 186,
     IROHA_KEY_LEADZ          = 4,
     IROHA_KEY_TRAILZ         = 185,
@@ -567,21 +567,21 @@ enum {
     IROHA_KEY_FORMAT         = 225,
     IROHA_KEY_FEATURE        = 45,
     IROHA_KEY_SEGMENT        = 85,
-    IROHA_KEY_BASE           = 721,
-    IROHA_KEY_INDEX          = 722,
+    IROHA_KEY_BASE           = 722,
+    IROHA_KEY_INDEX          = 723,
     IROHA_KEY_DISP           = 276,
-    IROHA_KEY_SCALE          = 723,
-    IROHA_KEY_MATCH          = 1157,
-    IROHA_KEY_ENCODINGS      = 1156,
+    IROHA_KEY_SCALE          = 724,
+    IROHA_KEY_MATCH          = 1158,
+    IROHA_KEY_ENCODINGS      = 1157,
     IROHA_KEY_FP_COMPARE     = 241,
     IROHA_KEY_FAULT          = 73,
     IROHA_KEY_TRAP           = 178,
     IROHA_KEY_OPCODE         = 93,
     IROHA_KEY_BITNESS        = 153,
-    IROHA_KEY_OPERAND_SIZE   = 955,
+    IROHA_KEY_OPERAND_SIZE   = 956,
     IROHA_KEY_ADDRESS_SIZE   = 309,
-    IROHA_KEY_LENGTH         = 1265,
-    IROHA_KEY_SME_MAX_SVL    = 1887,
+    IROHA_KEY_LENGTH         = 1266,
+    IROHA_KEY_SME_MAX_SVL    = 1896,
 };
 
 typedef struct Iroha_View {
@@ -1046,15 +1046,15 @@ IROHA_HIDDEN extern const uint16_t iroha_stage_symbols[5];
 
 IROHA_HIDDEN extern const uint8_t iroha_accesses[216];
 
-IROHA_HIDDEN extern const uint32_t iroha_state_views_bits[206];
+IROHA_HIDDEN extern const uint32_t iroha_state_views_bits[207];
 
-IROHA_HIDDEN extern const uint16_t iroha_state_views_rank[206];
+IROHA_HIDDEN extern const uint16_t iroha_state_views_rank[207];
 
-IROHA_HIDDEN extern const uint16_t iroha_state_views_data[1985];
+IROHA_HIDDEN extern const uint16_t iroha_state_views_data[1995];
 
-IROHA_HIDDEN extern const uint32_t iroha_field_widths_bits[206];
+IROHA_HIDDEN extern const uint32_t iroha_field_widths_bits[207];
 
-IROHA_HIDDEN extern const uint8_t iroha_field_widths_rank[206];
+IROHA_HIDDEN extern const uint8_t iroha_field_widths_rank[207];
 
 IROHA_HIDDEN extern const uint16_t iroha_field_widths_pages[23];
 
@@ -3080,9 +3080,9 @@ IROHA_HIDDEN extern const uint32_t iroha_attributes_bits[624];
 
 IROHA_HIDDEN extern const uint16_t iroha_attributes_rank[624];
 
-IROHA_HIDDEN extern const uint32_t iroha_attributes_pages[325];
+IROHA_HIDDEN extern const uint32_t iroha_attributes_pages[326];
 
-IROHA_HIDDEN extern const uint32_t iroha_attributes_packed[2107];
+IROHA_HIDDEN extern const uint32_t iroha_attributes_packed[2134];
 
 IROHA_HIDDEN extern const uint16_t iroha_feature_info_pages[12];
 
@@ -3110,7 +3110,7 @@ IROHA_HIDDEN extern const uint32_t iroha_detail_numbers[544];
 #define IROHA_SYNTAX_TEXT_START 9486u
 #define IROHA_SYNTAX_TEXT_COUNT 3185u
 
-IROHA_HIDDEN extern const uint8_t iroha_test_shape_data[4297];
+IROHA_HIDDEN extern const uint8_t iroha_test_shape_data[4321];
 
 IROHA_HIDDEN extern const uint16_t iroha_test_op[143];
 
@@ -3122,21 +3122,21 @@ IROHA_HIDDEN extern const uint16_t iroha_test_z[143];
 
 IROHA_HIDDEN extern const uint8_t iroha_test_relative[143];
 
-IROHA_HIDDEN extern const uint32_t iroha_test_x_extra_bits[135];
+IROHA_HIDDEN extern const uint32_t iroha_test_x_extra_bits[136];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_x_extra_rank[135];
+IROHA_HIDDEN extern const uint16_t iroha_test_x_extra_rank[136];
 
-IROHA_HIDDEN extern const uint32_t iroha_test_x_extra_data[1067];
+IROHA_HIDDEN extern const uint32_t iroha_test_x_extra_data[1073];
 
-IROHA_HIDDEN extern const uint32_t iroha_test_y_extra_bits[135];
+IROHA_HIDDEN extern const uint32_t iroha_test_y_extra_bits[136];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_y_extra_rank[135];
+IROHA_HIDDEN extern const uint16_t iroha_test_y_extra_rank[136];
 
-IROHA_HIDDEN extern const uint16_t iroha_test_y_extra_data[1248];
+IROHA_HIDDEN extern const uint16_t iroha_test_y_extra_data[1254];
 
 IROHA_HIDDEN extern const uint32_t iroha_detail_keys_pages[186];
 
-IROHA_HIDDEN extern const uint32_t iroha_detail_keys_packed[1645];
+IROHA_HIDDEN extern const uint32_t iroha_detail_keys_packed[1649];
 
 IROHA_HIDDEN extern const uint32_t iroha_detail_keys_start_pages[36];
 
@@ -3166,17 +3166,17 @@ IROHA_HIDDEN extern const uint32_t iroha_group_first_pages[40];
 
 IROHA_HIDDEN extern const uint32_t iroha_group_first_packed[91];
 
-IROHA_HIDDEN extern const uint16_t iroha_column_base[1165];
+IROHA_HIDDEN extern const uint16_t iroha_column_base[1169];
 
-IROHA_HIDDEN extern const uint32_t iroha_column_layout[1165];
+IROHA_HIDDEN extern const uint32_t iroha_column_layout[1169];
 
-IROHA_HIDDEN extern const uint32_t iroha_record_runs_bits[2098];
+IROHA_HIDDEN extern const uint32_t iroha_record_runs_bits[2105];
 
-IROHA_HIDDEN extern const uint32_t iroha_record_runs_rank_data[1247];
+IROHA_HIDDEN extern const uint32_t iroha_record_runs_rank_data[1251];
 
-IROHA_HIDDEN extern const uint16_t iroha_record_values[4908];
+IROHA_HIDDEN extern const uint16_t iroha_record_values[4953];
 
-IROHA_HIDDEN extern const uint32_t iroha_record_bits[13890];
+IROHA_HIDDEN extern const uint32_t iroha_record_bits[13863];
 
 IROHA_HIDDEN int iroha_mode(const Iroha_Context *ctx);
 

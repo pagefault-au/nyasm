@@ -17,7 +17,7 @@ static const uint32_t iroha_effect_results_bits[] = {
              0,          0,          0,          0,          0,          0,          0,          0,
              0,          0,          0,          0,          0,          0,          0,          0,
              0,          0,          0,          0,          0,          0,          0,          0,
-             0,          0,          0,          0,       4096,
+             0,          0,          0,          0,    2097152,
 };
 
 static const uint8_t iroha_effect_results_rank[] = {
@@ -63,13 +63,13 @@ static inline unsigned iroha_space_widths(unsigned i) {
 
 static unsigned iroha_word_field_shift(unsigned key) {
     switch (key) {
-    case 4474:
+    case 4492:
         return 12;
-    case 4554:
+    case 4572:
         return 29;
-    case 6427:
+    case 6454:
         return 25;
-    case 6553:
+    case 6580:
         return 26;
     default:
         return 32;
@@ -78,15 +78,15 @@ static unsigned iroha_word_field_shift(unsigned key) {
 
 static unsigned iroha_form_atom(unsigned key) {
     switch (key) {
-    case 3365:
+    case 3375:
         return IROHA_ATOM_CATEGORY;
-    case 3373:
+    case 3383:
         return IROHA_ATOM_LOAD;
-    case 3371:
+    case 3381:
         return IROHA_ATOM_STORE;
-    case 3366:
+    case 3376:
         return IROHA_ATOM_FP_LOAD;
-    case 3372:
+    case 3382:
         return IROHA_ATOM_FP_STORE;
     default:
         return 0;
@@ -95,15 +95,15 @@ static unsigned iroha_form_atom(unsigned key) {
 
 static inline int iroha_shape_argument(unsigned routine, unsigned argument) {
     switch ((routine << 8) | argument) {
-    case (716u << 8) | 0u:
+    case (715u << 8) | 0u:
         return 1;
-    case (1199u << 8) | 2u:
+    case (1198u << 8) | 2u:
         return 1;
-    case (4265u << 8) | 0u:
+    case (4262u << 8) | 0u:
         return 1;
-    case (4403u << 8) | 1u:
+    case (4400u << 8) | 1u:
         return 1;
-    case (4533u << 8) | 0u:
+    case (4530u << 8) | 0u:
         return 1;
     default:
         return 0;
@@ -122,7 +122,24 @@ typedef struct Iroha_Tile_File {
 } Iroha_Tile_File;
 
 static const Iroha_Register_Family iroha_register_families[] = {
-    {2436,  1181, 32},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    { 970,   433, 32},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {5550, 13587, 32},
+    {   0,     0,  0},
+    {3352,  1280, 32},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {3531,  1472, 16},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    { 721,    77,  8},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
@@ -133,53 +150,29 @@ static const Iroha_Register_Family iroha_register_families[] = {
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
-    {   0,     0,  0},
-    { 969,   433, 32},
-    {   0,     0,  0},
-    {4625, 13523, 32},
+    {4076, 11014, 31},
+    {4077, 10983, 31},
     {   0,     0,  0},
     {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {3154,  1248, 32},
-    {   0,     0,  0},
-    { 720,    77,  8},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {6383, 14696,  8},
     {   0,     0,  0},
     {   0,     0,  0},
     { 122,   832,  4},
-    {3342,  1280, 32},
     {   0,     0,  0},
     {   0,     0,  0},
-    {   0,     0,  0},
-    {   0,     0,  0},
-    {3521,  1472, 16},
     { 477,   388, 32},
     { 478,    54,  8},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
+    {4179,  1488, 16},
     {   0,     0,  0},
     {   0,     0,  0},
-    {5531, 13587, 32},
+    { 926,   497, 32},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
-    { 925,   497, 32},
-    {4058, 11014, 31},
-    {4059, 10983, 31},
     {   0,     0,  0},
     {   0,     0,  0},
     { 669,   497, 32},
@@ -194,7 +187,16 @@ static const Iroha_Register_Family iroha_register_families[] = {
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
-    {4161,  1488, 16},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {4643, 13523, 32},
+    {2444,  1538, 16},
+    {2445,  1181, 32},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {   0,     0,  0},
+    {6410, 14696,  8},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
@@ -204,11 +206,10 @@ static const Iroha_Register_Family iroha_register_families[] = {
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
+    {3164,  1248, 32},
     {   0,     0,  0},
     {   0,     0,  0},
     {   0,     0,  0},
-    {   0,     0,  0},
-    {2435,  1538, 16},
 };
 
 static const Iroha_Tile_File iroha_tile_files[] = {
@@ -256,35 +257,26 @@ typedef struct Iroha_System_File {
 } Iroha_System_File;
 
 static const Iroha_System_File iroha_system_files[] = {
+    {3634,  1544, 2048, 64},
+    {3635,  3592, 2048, 64},
+    {3636,  5640, 2048, 64},
+    {3637,  8202, 2048, 64},
     {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
-    {3624,  1544, 2048, 64},
-    {3625,  3592, 2048, 64},
-    {3626,  5640, 2048, 64},
-    {3627,  8202, 2048, 64},
-    {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
-    {3822, 10252,  256, 64},
-    {   0,     0,    0,  0},
-    {3824,  1024,  512, 64},
-    {3825,  8200,    2, 32},
-    {3826,  7688,  512, 64},
-    {3827,  1536,    8, 64},
-    {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
-    {   0,     0,    0,  0},
+    {4076, 10251,    1, 64},
+    {4077, 10250,    1, 64},
     {   0,     0,    0,  0},
     { 376,     0, 1024, 64},
     {   0,     0,    0,  0},
-    {4058, 10251,    1, 64},
-    {4059, 10250,    1, 64},
     {   0,     0,    0,  0},
+    {   0,     0,    0,  0},
+    {   0,     0,    0,  0},
+    {   0,     0,    0,  0},
+    {3832, 10252,  256, 64},
+    {   0,     0,    0,  0},
+    {3834,  1024,  512, 64},
+    {3835,  8200,    2, 32},
+    {3836,  7688,  512, 64},
+    {3837,  1536,    8, 64},
     {   0,     0,    0,  0},
     {   0,     0,    0,  0},
     {   0,     0,    0,  0},
@@ -914,7 +906,6 @@ static uint32_t iroha_build_op(Iroha_Builder *b, uint32_t op, uint32_t x, uint32
         .z     = z,
     };
     unsigned kind = iroha_scalar_kind(op);
-    // An integer from 2^63 up looks negative, so uint() of 64 bits divides as those 64 bits.
     if ((op == IROHA_OP_DIV || op == IROHA_OP_MOD) && left.op == IROHA_OP_UINT &&
         iroha_get(b, left.x).width == 64) {
         uint32_t divisor = 0;

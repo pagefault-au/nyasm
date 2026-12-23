@@ -456,8 +456,8 @@ static inline unsigned iroha_chip_vendor(unsigned i) {
     return base + iroha_bits_at(iroha_chip_vendor_packed, bit, width);
 }
 
-#define IROHA_ATOM_LIMIT 10647u
-#define IROHA_TEST_COUNT 4297u
+#define IROHA_ATOM_LIMIT 10650u
+#define IROHA_TEST_COUNT 4321u
 
 static inline unsigned iroha_test_shape(unsigned i) {
     return iroha_test_shape_data[i];
@@ -491,7 +491,7 @@ static inline unsigned iroha_detail_keys_start(unsigned i) {
     return base + iroha_bits_at(iroha_detail_keys_start_packed, bit, width);
 }
 
-#define IROHA_LIST_COUNT 25056u
+#define IROHA_LIST_COUNT 25072u
 
 static inline unsigned iroha_page_group(unsigned i) {
     unsigned page  = i / 64u;

@@ -283,10 +283,10 @@ static unsigned iroha_fmt_operand_key(unsigned id) {
     case 3154: return 123;
     case 4366: return 138;
     case 1824: return 141;
-    case 1851: return 994;
+    case 1851: return 995;
     case 1852: return 100;
     case 4413: return 170;
-    case 4414: return 2186;
+    case 4414: return 2195;
     case 1861: return 97;
     case 1862: return 116;
     case 4623: return 131;

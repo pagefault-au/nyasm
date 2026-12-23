@@ -1138,9 +1138,9 @@ static unsigned iroha_byte_field_shift(unsigned symbol, unsigned width) {
     IROHA_BYTE_FIELD(187, 1u, 11);
     IROHA_BYTE_FIELD(230, 1u, 17);
     IROHA_BYTE_FIELD(236, 7u, 21);
-    IROHA_BYTE_FIELD(965, 1u, 20);
-    IROHA_BYTE_FIELD(1989, 1u, 19);
-    IROHA_BYTE_FIELD(2048, 3u, 9);
+    IROHA_BYTE_FIELD(966, 1u, 20);
+    IROHA_BYTE_FIELD(1998, 1u, 19);
+    IROHA_BYTE_FIELD(2057, 3u, 9);
     }
 #undef IROHA_BYTE_FIELD
     return 32;
